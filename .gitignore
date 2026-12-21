@@ -1,0 +1,31 @@
+# Secrets. Only .env.example goes in the repo.
+.env
+.env.*
+!.env.example
+
+# Installed packages and build output
+node_modules/
+.next/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+coverage/
+
+# Editors and system files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Terraform. State can hold secrets and lives in S3, never in git.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+tfplan
