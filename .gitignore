@@ -29,3 +29,6 @@ desktop.ini
 !*.tfvars.example
 crash.log
 tfplan
+
+# Browser automation output
+.playwright-mcp/

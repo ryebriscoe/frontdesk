@@ -51,10 +51,10 @@ If two docs disagree, or a doc and the code disagree: **stop and ask Ariya.** Do
 
 | Part | Choice | Versions |
 |---|---|---|
-| Web | Next.js (static export), TypeScript, Tailwind CSS, shadcn/ui, Lucide | TBD in 1.2 |
-| API | Python, FastAPI | TBD in 1.2 |
+| Web | Next.js (static export), TypeScript, Tailwind CSS, shadcn/ui, Lucide | Next.js 16.5, Node 24 |
+| API | Python, FastAPI, psycopg 3 (plain SQL), uv | Python 3.12 |
 | AI workflow | LangGraph, one provider interface chosen by `AI_PROVIDER` | TBD in step 2 |
-| Data | PostgreSQL with btree_gist, pgvector, full-text search | TBD in 1.2 (newest Neon fully supports; same locally) |
+| Data | PostgreSQL with btree_gist, pgvector, full-text search | PostgreSQL 18, locally and on Neon |
 | Hosting | S3 (private) + CloudFront for web, Lambda at `/api` on the same address, Neon for the database | TBD in 1.3 |
 | Delivery | Docker, GitHub Actions, Terraform in `infra/` | TBD in 1.3 |
 
@@ -62,15 +62,45 @@ Not allowed without a measured need and Ariya's OK: Redis, a separate vector dat
 
 ## Approved dependencies
 
-The docs approve the stack above. **Exact packages are TBD:** they are listed in the step 2 plan of task 1.1 for Ariya to approve once. Add each approved package here with one line on why. Anything not on this list needs Ariya's OK before it is added.
+Approved by Ariya on December 21, 2026 (`ROADMAP.md`, "Packages for step 1"). Anything not on this list needs Ariya's OK before it is added. Exact versions are in `docs/DESIGN.md` section 18 and the lock files.
 
-| Package | Why |
-|---|---|
-| (none yet) | |
+| Package | Why | Added |
+|---|---|---|
+| `next`, `react`, `react-dom`, `typescript` | Planned web stack | 1.2 |
+| `tailwindcss`, `@tailwindcss/turbopack` | Planned styling. Next.js 16 wires Tailwind through Turbopack, not PostCSS. | 1.2 |
+| shadcn/ui: `shadcn`, `radix-ui`, `class-variance-authority`, `cn`, `tw-animate-css` | Template components. `cn` is shadcn's own replacement for `clsx` and `tailwind-merge`. `shadcn` supplies its base CSS. | 1.2 |
+| `lucide-react` | Planned icons | 1.2 |
+| `eslint`, `eslint-config-next` | Lint | 1.2 |
+| `prettier` | Formatting | 1.4 |
+| `@playwright/test`, `@axe-core/playwright` | Browser tests and the accessibility check | 1.12 |
+| `fastapi`, `uvicorn` | API. Uvicorn also runs on Lambda behind the Lambda Web Adapter. | 1.2 |
+| `pydantic-settings` | Reads settings from the environment | 1.2 |
+| `psycopg[binary]`, `psycopg-pool` | Plain SQL to Postgres | 1.2 |
+| `alembic` (brings `sqlalchemy`) | Migrations. SQLAlchemy is used only by Alembic. | 1.5 |
+| `tzdata` | Time zone data. Windows has none. | 1.6 |
+| `pytest`, `httpx`, `ruff`, `mypy` | Tests, test client, lint and format, type checks | 1.2 |
+| `hypothesis` | Random input tests | 1.6 |
+| Terraform `hashicorp/aws`, `hashicorp/archive`; Lambda Web Adapter layer | AWS setup | 1.3 |
+| Actions `actions/checkout`, `actions/setup-node`, `astral-sh/setup-uv`, `hashicorp/setup-terraform`, `aws-actions/configure-aws-credentials` | CI and deploy, pinned to commits | 1.3, 1.4 |
+| Images `pgvector/pgvector:pg18`, `python:3.12-slim`, `node:24-slim`, `ghcr.io/astral-sh/uv` | Local containers | 1.2 |
 
 ## Commands
 
-TBD in task 1.2. Will cover: start everything, run tests, format and lint, type check, migrate, seed, and open the local database.
+Run from the repo root unless it says otherwise. Docker Desktop must be running.
+
+| Do | Command |
+|---|---|
+| Start everything (database, API, web) | `docker compose up --build --watch` |
+| Stop everything | `Ctrl+C`, then `docker compose down` |
+| API tests (in Docker) | `docker compose exec api pytest` |
+| API tests (on the computer, in `api/`) | `uv run --env-file ../.env pytest` (needs `.env`, and the database running) |
+| API lint, format, types (in `api/`) | `uv run ruff check .`, `uv run ruff format .`, `uv run mypy` |
+| Web lint, types, build (in `web/`) | `npm run lint`, `npx tsc --noEmit`, `npm run build` |
+| Wipe the local database and start fresh | `docker compose down -v` (deletes local data only) |
+
+Addresses: web http://localhost:3000, API http://localhost:8000/api, health http://localhost:8000/api/health, database `localhost:5432`.
+
+Migrate, seed, and load-template commands arrive in task 1.5.
 
 ## Databases
 
@@ -127,4 +157,9 @@ Never commit secrets, `.env`, Terraform state or `.tfvars`, real customer data, 
 
 ## Lessons from past bugs
 
-None yet. Add one line per bug: what broke, why, and the test that now catches it.
+One line per bug: what broke, why, and the test that now catches it.
+
+- **1.2:** uvicorn's access log wrote visitor IP addresses, because sending its logs to our JSON handler turned it back on. Test: `test_uvicorn_access_log_is_off`.
+- **1.2:** uvicorn's `color_message` put terminal color codes in the logs. Test: `test_terminal_color_copy_of_message_is_dropped`.
+- **1.2:** recreating a container without `--build` brings back the code from when the image was built, because watch only copies files when they change. Always start with `docker compose up --build --watch`.
+- **1.2:** Next.js 16 writes its own `AGENTS.md` and collects telemetry unless told not to. `agentRules: false` in `web/next.config.ts` and `NEXT_TELEMETRY_DISABLED` in `docker-compose.yml`.

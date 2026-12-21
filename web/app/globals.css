@@ -1,0 +1,144 @@
+/*
+ * The one theme file (UI-STYLE.md, stage 1).
+ * shadcn/ui components stay as they come. This file only swaps in our colors,
+ * fonts, corners, and control heights. Light mode only.
+ */
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* dark: styles apply only under a .dark class, which the app never sets. */
+@custom-variant dark (&:is(.dark *));
+
+/* UI-STYLE.md section 2 colors, by their own names */
+:root {
+  --page: #f6f8f7;
+  --surface: #ffffff;
+  --ink: #16211d;
+  --muted-text: #55635d;
+  --line: #dce3e0;
+  --control: #7c8a84;
+  --brand: #0b6b4f; /* UI-STYLE "accent" */
+  --brand-dark: #085440; /* UI-STYLE "accent-dark" */
+  --brand-tint: #e3f1eb; /* UI-STYLE "accent-tint" */
+  --warn: #c77700;
+  --warn-text: #7a4a00;
+  --warn-tint: #fdf0d5;
+  --error: #a3241b;
+  --error-tint: #fbe9e7;
+
+  /* shadcn's names, mapped onto ours. shadcn's "accent" is a hover tint, not our green. */
+  --radius: 6px;
+  --background: var(--page);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface);
+  --popover-foreground: var(--ink);
+  --primary: var(--brand);
+  --primary-foreground: #ffffff;
+  --secondary: var(--surface);
+  --secondary-foreground: var(--ink);
+  --muted: var(--page);
+  --muted-foreground: var(--muted-text);
+  --accent: var(--brand-tint);
+  --accent-foreground: var(--ink);
+  --destructive: var(--error);
+  --border: var(--line);
+  --input: var(--control);
+  --ring: var(--brand);
+}
+
+@theme inline {
+  --font-sans: var(--font-public-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-barlow), var(--font-public-sans), sans-serif;
+
+  --radius-sm: var(--radius);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius);
+  --radius-xl: var(--radius);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-control: var(--control);
+  --color-brand-tint: var(--brand-tint);
+  --color-warn: var(--warn);
+  --color-warn-text: var(--warn-text);
+  --color-warn-tint: var(--warn-tint);
+  --color-error: var(--error);
+  --color-error-tint: var(--error-tint);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background font-sans text-base text-foreground;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-heading font-semibold;
+  }
+  /* UI-STYLE 6: a 2 wide accent ring with a 2 gap, on everything you can focus */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+/* UI-STYLE 6 and 9: buttons and inputs are 48 tall, labels 16 and semibold */
+[data-slot="button"] {
+  min-height: 48px;
+  min-width: 48px;
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 600;
+  box-shadow: none;
+}
+[data-slot="button"]:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+[data-slot="button"][data-variant="default"]:hover,
+[data-slot="button"][data-variant="default"]:active {
+  background-color: var(--brand-dark);
+}
+[data-slot="button"][data-variant="outline"],
+[data-slot="button"][data-variant="secondary"] {
+  border: 1px solid var(--control);
+  background-color: var(--surface);
+}
+[data-slot="input"] {
+  min-height: 48px;
+  border-color: var(--control);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

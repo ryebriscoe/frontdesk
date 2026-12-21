@@ -425,12 +425,13 @@ flowchart LR
 
 | Part | Package | Version |
 |---|---|---|
-| Web | Next.js, TypeScript, Tailwind CSS, Lucide icons | TBD in 1.2 |
-| API | Python, FastAPI | TBD in 1.2 |
-| Database | PostgreSQL with btree_gist, on Neon | TBD in 1.2, the newest Neon fully supports. Use the same version locally. |
-| Template components | shadcn/ui | TBD in 1.2 |
-| AWS | Terraform (AWS provider), Lambda Web Adapter | TBD in 1.3 |
-| Migrations, and talking to the database | TBD | TBD in 1.2 |
+| Web | Next.js, React, TypeScript, Tailwind CSS, Lucide icons, on Node 24 | Next.js 16.5.3, React 19.3.1, TypeScript 5.9.3, Tailwind 4.3.3, Lucide 1.94.0 |
+| API | Python, FastAPI, Uvicorn, pydantic-settings, managed with uv | Python 3.12, FastAPI 0.168.4, Uvicorn 0.58.0, pydantic-settings 2.16.4, uv 0.12.19 |
+| Database | PostgreSQL with btree_gist and pgvector, on Neon | PostgreSQL 18, the newest Neon fully supports (GA May 1, 2026). Locally the `pgvector/pgvector:pg18` image. |
+| Template components | shadcn/ui on Radix, with its `cn` helper | shadcn 4.24.1, radix-ui 1.9.1, cn 0.5.2 |
+| AWS | Terraform (AWS provider), Lambda Web Adapter | Terraform 1.17.3. The rest TBD in 1.3. |
+| Talking to the database | psycopg 3 with psycopg-pool, in plain SQL | psycopg 3.3.10, psycopg-pool 3.3.4 |
+| Migrations | Alembic, with hand-written SQL | TBD in 1.5 |
 | AI workflow and search | LangGraph, pgvector | TBD in steps 2 and 3 |
 
 **Sign-in: Google, in step 4,** for owners and staff. FrontDesk stores no passwords. The demo never needs it, because a cookie links each visitor to their copy. The sign-in library is TBD before step 4.

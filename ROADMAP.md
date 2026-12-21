@@ -43,7 +43,7 @@ Task 1.1 still pauses once, so Ariya can approve the project files before any co
 
 ### Task details
 
-**Status:** proposed December 21, waiting for Ariya's approval. FR and NFR numbers point to `docs/PRD.md`. "RT" is a required test from the master prompt.
+**Status:** approved by Ariya on December 21, 2026. FR and NFR numbers point to `docs/PRD.md`. "RT" is a required test from the master prompt.
 
 **1.1 Repo and project files.** Done December 21.
 

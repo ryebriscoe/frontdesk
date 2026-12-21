@@ -1,0 +1,65 @@
+# One command starts everything:  docker compose up --build --watch
+#
+# --watch copies code changes into the containers as you save. Plain folder sharing
+# from Windows does not pass on file change events, so reloading would not work.
+
+services:
+  db:
+    image: pgvector/pgvector:pg18   # Postgres 18, the newest Neon fully supports, with pgvector
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_local   # local only, see db/init
+    ports:
+      - "127.0.0.1:5432:5432"   # this computer only, for pgAdmin and host-run tests
+    volumes:
+      - db-data:/var/lib/postgresql
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build: ./api
+    environment:
+      # Empty DATABASE_URL in .env means the local Docker database. Paste the Neon dev
+      # URL there to use the shared database instead.
+      DATABASE_URL: ${DATABASE_URL:-postgresql://frontdesk_app:frontdesk_local@db:5432/frontdesk}
+      # Always the local test database, whatever .env says.
+      TEST_DATABASE_URL: postgresql://frontdesk_app:frontdesk_local@db:5432/frontdesk_test
+      WEB_ORIGIN: http://localhost:3000
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    develop:
+      watch:
+        - action: sync
+          path: ./api
+          target: /app
+          ignore: [.venv/, __pycache__/, .pytest_cache/, .mypy_cache/, .ruff_cache/]
+        - action: rebuild
+          path: ./api/uv.lock
+
+  web:
+    build: ./web
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000/api
+      NEXT_TELEMETRY_DISABLED: "1"
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - api
+    develop:
+      watch:
+        - action: sync
+          path: ./web
+          target: /app
+          ignore: [node_modules/, .next/, out/]
+        - action: rebuild
+          path: ./web/package-lock.json
+
+volumes:
+  db-data:
