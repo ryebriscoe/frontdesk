@@ -95,7 +95,7 @@ Run from the repo root unless it says otherwise. Docker Desktop must be running.
 | API tests (in Docker) | `docker compose exec api pytest` |
 | API tests (on the computer, in `api/`) | `uv run --env-file ../.env pytest` (needs `.env`, and the database running) |
 | API lint, format, types (in `api/`) | `uv run ruff check .`, `uv run ruff format .`, `uv run mypy` |
-| Web lint, types, build (in `web/`) | `npm run lint`, `npx tsc --noEmit`, `npm run build` |
+| Web lint, types, build (in `web/`) | `npm run lint`, `npm run typecheck`, `npm run build` |
 | Web format (in `web/`) | `npm run format` (fix), `npm run format:check` (check only) |
 | Same checks in GitHub Actions | `.github/workflows/ci.yml`, on every push and pull request |
 | Wipe the local database and start fresh | `docker compose down -v` (deletes local data only) |
@@ -165,3 +165,4 @@ One line per bug: what broke, why, and the test that now catches it.
 - **1.2:** uvicorn's `color_message` put terminal color codes in the logs. Test: `test_terminal_color_copy_of_message_is_dropped`.
 - **1.2:** recreating a container without `--build` brings back the code from when the image was built, because watch only copies files when they change. Always start with `docker compose up --build --watch`.
 - **1.2:** Next.js 16 writes its own `AGENTS.md` and collects telemetry unless told not to. `agentRules: false` in `web/next.config.ts` and `NEXT_TELEMETRY_DISABLED` in `docker-compose.yml`.
+- **1.4:** the type check passed on this computer but failed in GitHub Actions (`Cannot find name 'LayoutProps'`), because Next.js writes those types into `.next/`, which a fresh checkout does not have. `npm run typecheck` runs `next typegen` first. Test: the CI "Types" step, which starts from a clean checkout.

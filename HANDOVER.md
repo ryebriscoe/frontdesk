@@ -12,7 +12,7 @@
   - Actions pinned to commit IDs. Read-only permissions. A newer push cancels the older run.
 - Prettier 3.10.3 added (approved for 1.4) with `npm run format` and `npm run format:check`. It reformatted four web files; no behavior change.
 
-**Tests:** CI steps run on this PC first: a fresh `pgvector/pgvector:pg18` container, the setup SQL through `psql`, then 34 passed, 1 warning (the `httpx2` notice). ruff format, ruff check, mypy clean. Web from `npm ci`: Prettier, ESLint, tsc, build all pass. Not yet run on GitHub: needs a push.
+**Tests:** CI steps run on this PC first: a fresh `pgvector/pgvector:pg18` container, the setup SQL through `psql`, then 34 passed, 1 warning (the `httpx2` notice). ruff format, ruff check, mypy clean. Web from `npm ci`: Prettier, ESLint, tsc, build all pass. First GitHub run (51150124046): API checks passed; Web checks failed on the type check (`LayoutProps` missing in a fresh checkout). Fixed with `npm run typecheck` (`next typegen` first), reproduced and re-checked from a clean folder. Waiting for the fix to run on GitHub.
 
 **Changed from the docs:**
 - ROADMAP 1.4 lists Playwright in `ci.yml`. The package arrives in 1.12 (AGENTS.md), so the Playwright step is added in 1.12 with the first browser test.
