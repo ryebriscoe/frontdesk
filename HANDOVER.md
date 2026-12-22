@@ -1,29 +1,32 @@
 # Handover
 
-**Updated:** 2026-12-21 14:40 PST
+**Updated:** 2026-12-22 PST
 
-**Current task:** Checkpoint A (1.1 to 1.2) built on `checkpoint-a-setup`. Waiting for Ariya to try it, and for the Neon `dev` check, which only Ariya can set up.
+**Current task:** Checkpoint B (1.4, then 1.3) on `checkpoint-b-online`, branched from `checkpoint-a-setup` because checkpoint A is not merged into `main` yet. 1.4 is committed. 1.3 starts with the price check.
 
 **Done since last time:**
-- 1.1: project files, doc fixes, plan and packages approved. Repo on GitHub with the noreply email.
-- 1.2: `docker compose up --build --watch` starts Postgres 18 (with pgvector), the FastAPI API, and the Next.js web app. The page shows whether the API and database are connected.
-- `/api/health` checks the database and reuses its answer for 30 seconds. JSON logs with a request ID from the browser through the API, masking emails, phone numbers, and accept tokens.
-- Local database creates the three users and two databases (`frontdesk`, `frontdesk_test`). Tests refuse any other database.
-- Exact versions in `docs/DESIGN.md` section 18. Commands in `AGENTS.md`.
-- Ariya's `scripts/setup.ps1` committed as written
+- Checkpoint A pushed. Ariya said to start building again, taken as approval to start checkpoint B.
+- 1.4: `.github/workflows/ci.yml` runs on every push and every pull request to `main`. Two jobs:
+  - "API checks": a throwaway Postgres 18 (same image as Docker), our setup SQL, then ruff format, ruff lint, mypy, pytest
+  - "Web checks": Prettier, ESLint, tsc, static build
+  - Actions pinned to commit IDs. Read-only permissions. A newer push cancels the older run.
+- Prettier 3.10.3 added (approved for 1.4) with `npm run format` and `npm run format:check`. It reformatted four web files; no behavior change.
 
-**Tests:** 34 passed, 1 warning (Starlette suggests `httpx2`, not approved, not added). ruff, mypy, eslint, tsc, and the static build all pass. Checked in a browser: connected, and with the database stopped, the error message, request ID, and "Check again", then recovery once the database was back.
+**Tests:** CI steps run on this PC first: a fresh `pgvector/pgvector:pg18` container, the setup SQL through `psql`, then 34 passed, 1 warning (the `httpx2` notice). ruff format, ruff check, mypy clean. Web from `npm ci`: Prettier, ESLint, tsc, build all pass. Not yet run on GitHub: needs a push.
 
-**Changed from the docs:** Next.js 16 uses `@tailwindcss/turbopack` instead of the PostCSS plugin. shadcn added `cn` (its replacement for `clsx` and `tailwind-merge`) and `shadcn` (for its base CSS). Both are noted in `AGENTS.md` for Ariya to confirm.
+**Changed from the docs:**
+- ROADMAP 1.4 lists Playwright in `ci.yml`. The package arrives in 1.12 (AGENTS.md), so the Playwright step is added in 1.12 with the first browser test.
+- AGENTS.md command table gained the two format commands and a pointer to `ci.yml` (filling in commands for an approved package)
+- Still to confirm from checkpoint A: `@tailwindcss/turbopack`, `cn`, `shadcn`
 
 **Stuck or needs Ariya:**
-- Neon: project `frontdesk` in AWS US West 2 (Oregon), Postgres 18, a `dev` branch, and a role `frontdesk_app` on it. Put the dev branch's pooled URL in `.env` as `DATABASE_URL`, restart, and the page should say connected.
-- pgAdmin: add the local database (details in chat) and Neon `dev`
-- Push `checkpoint-a-setup`
-- Laptop: pull, check Docker Desktop runs, run `scripts/setup.ps1 -Cloud`, copy `.env.example` to `.env`
-- Restart VS Code so it sees the new tools, and pick `api/.venv` as the Python interpreter
+- OK to push `checkpoint-b-online`, so CI runs for the first time
+- Then turn on branch protection for `main` on GitHub, requiring "API checks" and "Web checks" (steps in chat)
+- Then OK to open a throwaway pull request with a failing test, to prove the merge is blocked, then close it and delete its branch
+- Neon `dev` check and pgAdmin, from checkpoint A
+- Laptop: clone or pull into `C:\Users\ariya\dev\frontdesk`, set the noreply email, run `scripts/setup.ps1 -Cloud`, copy `.env.example` to `.env`
 
-**Next step:** After Ariya approves checkpoint A: checkpoint B, task 1.4 (checks on every push), then 1.3 (online), starting with the price check.
+**Next step:** 1.3 step 1, the price check (Lambda, CloudFront $0 plan, Neon free limits and three users). Then Ariya creates the Terraform state bucket.
 
 ---
 

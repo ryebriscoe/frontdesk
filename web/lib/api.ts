@@ -27,7 +27,10 @@ export async function getHealth(): Promise<Health> {
   }
   if (response.ok) return { kind: "ok" };
   if (response.status === 503) {
-    return { kind: "database_down", requestId: response.headers.get("X-Request-ID") };
+    return {
+      kind: "database_down",
+      requestId: response.headers.get("X-Request-ID"),
+    };
   }
   return { kind: "api_unreachable" };
 }

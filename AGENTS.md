@@ -96,6 +96,8 @@ Run from the repo root unless it says otherwise. Docker Desktop must be running.
 | API tests (on the computer, in `api/`) | `uv run --env-file ../.env pytest` (needs `.env`, and the database running) |
 | API lint, format, types (in `api/`) | `uv run ruff check .`, `uv run ruff format .`, `uv run mypy` |
 | Web lint, types, build (in `web/`) | `npm run lint`, `npx tsc --noEmit`, `npm run build` |
+| Web format (in `web/`) | `npm run format` (fix), `npm run format:check` (check only) |
+| Same checks in GitHub Actions | `.github/workflows/ci.yml`, on every push and pull request |
 | Wipe the local database and start fresh | `docker compose down -v` (deletes local data only) |
 
 Addresses: web http://localhost:3000, API http://localhost:8000/api, health http://localhost:8000/api/health, database `localhost:5432`.

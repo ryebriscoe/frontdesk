@@ -5,7 +5,7 @@ Run before asking Ariya to approve a checkpoint. Show the real output.
 **Commands** (repo root, with `docker compose up --build --watch` running)
 1. `docker compose exec api pytest`
 2. In `api/`: `uv run ruff format --check .`, `uv run ruff check .`, `uv run mypy`
-3. In `web/`: `npm run lint`, `npx tsc --noEmit`, `npm run build`
+3. In `web/`: `npm run format:check`, `npm run lint`, `npx tsc --noEmit`, `npm run build`
 4. Open http://localhost:3000 and check the page by hand
 
 ## Before a change is approved

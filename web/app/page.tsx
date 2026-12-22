@@ -45,7 +45,9 @@ export default function ConnectionCheck() {
         {MESSAGES[state.kind]}
       </p>
       {state.kind === "database_down" && state.requestId && (
-        <p className="mt-2 text-sm text-muted-foreground">Request ID: {state.requestId}</p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Request ID: {state.requestId}
+        </p>
       )}
       {state.kind !== "ok" && state.kind !== "checking" && (
         <Button className="mt-4" onClick={() => void checkAgain()}>
