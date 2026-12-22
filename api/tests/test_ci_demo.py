@@ -5,4 +5,4 @@ from fastapi.testclient import TestClient
 
 def test_health_says_ok(client: TestClient) -> None:
     response = client.get("/api/health")
-    assert response.json()["status"] == "broken on purpose"
+    assert response.json()["status"] == "ok"
