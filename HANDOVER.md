@@ -20,11 +20,13 @@
 - Still to confirm from checkpoint A: `@tailwindcss/turbopack`, `cn`, `shadcn`
 
 **Stuck or needs Ariya:**
-- AWS: account on the Paid plan (DESIGN 17), two-step sign-in on root, an IAM Identity Center admin user, then `aws configure sso` on the PC
+- AWS: done so far: account on the Paid plan, $20 AWS spend limit, renamed `frontdesk`, `aws login` works on the PC (region `us-east-2`). Still to do: two-step sign-in on the AWS Builder ID, then the Terraform state bucket.
 - Neon `dev` check and pgAdmin, from checkpoint A
 - Laptop: clone or pull into `C:\Users\ariya\dev\frontdesk`, set the noreply email, run `scripts/setup.ps1 -Cloud`, copy `.env.example` to `.env`
 
-**Next step:** Ariya's AWS sign-in steps, then the state bucket, then the Terraform lesson and the $1 budget and kill switch.
+**Next step:** Ariya creates the state bucket in `us-east-2`. Then the Terraform lesson and the $1 budget and kill switch, applied from the PC.
+
+**AWS account (December 22):** AWS's simplified setup (a project). Only `us-east-2` works, so FrontDesk moved from Oregon to Ohio (DECISIONS, December 22). No root login and no Identity Center: sign-in is the Builder ID, and the CLI uses `aws login`. Read-only tests: all services we need work in `us-east-2`; IAM, CloudFront, and Budgets work. Lambda account limit is 10. Not yet proven: creating roles, the GitHub sign-in provider, and budget actions.
 
 **Price check (1.3 step 1), December 22, 2026:**
 - Neon free: 100 CU-hours a month per project, no card, never bills (suspends instead), 500 roles per branch, `set_config(..., true)` works through the pooler. Not confirmed: SQL-created roles through the pooler (test on `dev`).

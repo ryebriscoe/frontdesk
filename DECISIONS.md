@@ -2,6 +2,17 @@
 
 Newest at the top. Add one whenever a main choice is made or changed. Prices and limits were checked in December 2026 and can change.
 
+## December 22, 2026
+
+Approved by Ariya.
+
+### Region: Ohio (`us-east-2`), not Oregon
+- **Why:** the AWS account was created in AWS's simplified setup (a "project"), which allows only its own region, `us-east-2`. Tested with read-only calls on December 22: in `us-west-2`, Lambda, S3, Parameter Store, CloudWatch, Logs, and SNS were all denied by an AWS-managed service control policy. In `us-east-2` all worked, as did the global services (IAM, CloudFront, Budgets).
+- **Cost of this choice:** about 50 ms more per API call for West Coast visitors. Pages come from CloudFront locations near each visitor, and Lambda and Neon sit in the same region, so database calls are unchanged.
+- **What lost:** Oregon, which needed either "Activate advanced features" (cannot be undone, removes the spend limit, and AWS's pages do not confirm it opens Oregon) or a second, standard AWS account
+- **Also from this setup:** no root login and no IAM Identity Center. Ariya signs in with an AWS Builder ID; the CLI and Terraform use `aws login` (short-lived credentials, no stored keys). AWS's own $20 monthly spend limit stays on as a backstop behind our $1 budget and kill switch. Lambda's account limit is 10 at once, so it is the cap until AWS raises it.
+- **Change it if:** a gym needs its data in a set place, or AWS opens other regions for project accounts
+
 ## December 21, 2026
 
 Answers to the step 1 review, approved by Ariya.

@@ -382,7 +382,7 @@ flowchart LR
 - Migrations run on `dev` first, then `main`
 - **The sample gym reaches `main` through a load command, never a seed.** It only inserts or updates the template gym by fixed IDs and never deletes. The deploy runs it after migrations, on `dev` first, then `main` after Ariya approves. Reset and wipe-and-seed commands refuse to run against the live database.
 - **Sample dates.** The template gym is stored around the January 12, 2027 season. Each demo copy shifts the whole sample, including existing bookings and closures, by whole weeks so it starts on the first Tuesday at least 3 weeks after today. It always shows 22 sessions, 3 conflicts, and $2,772. Daylight saving is proven by tests that use the fixed 2027 dates, because a shifted demo crosses a time change only in some months.
-- Neon region: AWS US West (Oregon), the same region as Lambda
+- Neon region: AWS US East (Ohio), `us-east-2`, the same region as Lambda. The AWS account is a project in AWS's simplified setup, which allows only its own region.
 - pgAdmin connects to all three
 
 **How the web app works without a server.** Next.js exports plain files, so it renders nothing on a server. FastAPI is the backend, so nothing is lost. Two consequences:
@@ -399,7 +399,7 @@ flowchart LR
 - On a pull request, GitHub Actions runs `terraform plan` and shows what would change. On merge to `main`, it runs `terraform apply`, uploads the web files, and clears the CloudFront cache.
 - GitHub Actions signs in with a short-lived role (OIDC). No AWS keys are stored anywhere.
 - Each function's role can reach only what it needs
-- Root account has two-step sign-in and is not used for daily work
+- The account has no root login. Ariya signs in with an AWS Builder ID that has two-step sign-in. The CLI and Terraform use `aws login`, which gives short-lived credentials and stores no keys.
 - No load balancer, NAT gateway, RDS, or always-on server. Those bill every hour.
 - Use the Paid account plan. The $0 CloudFront plan needs it, and the Free plan closes the account after 6 months, which would take the demo down. Free Tier credits cover small charges in the first year.
 
