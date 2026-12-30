@@ -30,12 +30,14 @@
 
 **Neon `dev` check:** done December 22. The app ran against Neon `dev`, `/api/health` answered ok, and Ariya saw the page say everything is connected. Auto-delete on `dev` is off (Ariya).
 
-**Next step:** Ariya approves the $1 budget command, then merges A and B. For 1.5: `db/init/` and `ci.yml` must create `vector`. For 1.6: pass "today" in, because the sample starts January 12, 2027.
+**Next step:** Ariya merges A and B. For 1.5: `db/init/` and `ci.yml` must create `vector`. For 1.6: pass "today" in, because the sample starts January 12, 2027.
 
 **AWS (checked December 30):**
-- **No $1 budget and no kill switch exist.** The December 22 Terraform apply did not reach this account: the state bucket is empty, and there are no budgets or Lambda functions. Both must exist before the first deploy (1.3).
+- **The $1 budget alert is on** (`frontdesk-monthly`, created and checked December 30, recorded in `docs/AWS-SETUP.md`). It emails Ariya and stops nothing.
+- **No kill switch yet.** It must exist before the first deploy (1.3). The December 22 Terraform apply did not reach this account.
+- 2.1 must import this budget. The `terraform-draft` branch uses the same name, so applying it without an import would fail.
 - The account is AWS's simplified setup (a project). Only `us-east-2` works (`DECISIONS.md`, December 22). Paid plan, $20 AWS spend limit, two-step sign-in on (Ariya). The CLI uses `aws login`.
-- The state bucket is made and private, versioned, and encrypted. Made in the console, so `docs/AWS-SETUP.md` should record it.
+- The state bucket is made and private, versioned, and encrypted. Made in the console, recorded in `docs/AWS-SETUP.md`.
 - Lambda account limit is 10 at once. Not yet proven: creating roles and the GitHub sign-in provider.
 
 **Price check (December 22, check again in 1.3):**
