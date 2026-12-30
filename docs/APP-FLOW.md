@@ -1,6 +1,6 @@
 # FrontDesk App Flow
 
-**Status:** Draft 1, waiting for Ariya's approval
+**Status:** Draft 2 (December 30, 2026). The first release has more screens: inbox, new request, import, How it works, and Numbers.
 **Builds:** `PRD.md` user stories (US) and `DESIGN.md` section 12. Looks come from `UI-STYLE.md`.
 
 **Rule:** no new screen, button, or step unless it is here first.
@@ -17,10 +17,12 @@ Step 1 is written in full. Later journeys are mapped so the screens connect, and
 |---|---|---|---|
 | Landing | `/` | Anyone | 1 |
 | Request | `/requests/{id}` | Owner, staff, demo visitor | 1 |
-| Inbox | `/inbox` | Owner, staff, demo visitor | 2 |
-| New request | `/new` | Renter, owner, staff | 2 |
+| Inbox | `/inbox` | Owner, staff, demo visitor | 1 |
+| New request | `/new` | Demo visitor in 1. Renter, owner, and staff from 2. | 1 |
+| How it works | `/runs/{id}` | Owner, staff, demo visitor | 1 |
+| Import | `/import` | Owner, demo visitor | 1 |
+| Numbers | `/numbers` | Owner, staff, demo visitor | 1 |
 | Setup | `/setup` | Owner | 2, policies in 3, calendars in 6 |
-| How it works | `/runs/{id}` | Owner, staff, demo visitor | 2 |
 | Results | `/results` | Anyone | 3, full version in 6 |
 | Coach page | `/accept/{token}` | Anyone with the link | 4 |
 | Sign in | `/sign-in` | Owner, staff | 4 |
@@ -35,10 +37,15 @@ flowchart TD
   S[Sign in] --> I
   I -->|Tap a request| R
   I --> SE[Setup]
+  I --> IM[Import]
+  I --> NU[Numbers]
+  R -->|Back to inbox| I
   R -->|How it works| H[How it works]
   R -->|Approve sends a link| C[Coach page]
   C -->|Swap, question, or change| I
 ```
+
+**Menu, from step 1:** Inbox, New request, Import, Numbers. It appears after "Try it," not on the landing page.
 
 ## 3. Rules for every screen
 
@@ -46,6 +53,7 @@ flowchart TD
 - **Error:** what happened, what to do next, and a button to do it
 - **Typed text is never lost** when something fails
 - **Back** always goes where you came from
+- **Demo label:** every screen after the landing page says "Demo. All data is made up."
 - **Not allowed or not found** look the same: "We could not find that page." This does not reveal that another gym's page exists.
 
 ## 4. Step 1: try the demo
@@ -78,7 +86,7 @@ flowchart TD
 
 | State | What happens |
 |---|---|
-| Loading after "Try it" | "Copying the sample gym," then "Checking 22 dates" |
+| Loading after "Try it" | "Copying the sample gym," then "Checking 22 dates." The sample's AI answer is a saved one, so it is quick and always works. The page says "Saved AI answer." |
 | Server waking up, over 5 seconds | "Waking up the demo. This can take up to a minute." |
 | Too many tries | "You have started a lot of demos. Try again at 3:40." |
 | Server problem | "We could not start the demo. Your internet is fine, this is on us." with "Try again" |
@@ -92,9 +100,9 @@ From top to bottom on a phone:
 2. **Season strip**
 3. **The 3 moved sessions:** the date asked for, why it is taken, and the new time
 4. **Price:** each step, then the total
-5. **Reply:** the message the coach would get
+5. **Reply:** the message the coach would get, with a link on each rule that opens the exact policy words. It says where the draft came from: "AI draft," "Saved AI answer," or "Basic reply." A link opens **How it works**.
 6. **All sessions:** closed at first, opens to the full list
-7. **Approve bar:** total and "Approve quote"
+7. **Approve bar:** total, "Approve quote," "Edit reply," and "Reject"
 
 | State | What happens |
 |---|---|
@@ -104,25 +112,81 @@ From top to bottom on a phone:
 | Approved | "Approved. This is a demo, so nothing was sent." The button becomes "Start over." |
 | Already approved, page reloaded | Shows the approved version |
 | Approve fails | "We could not approve this. Nothing changed." with "Try again" |
+| Something is missing | It shows first: "No end date given," with a field to fill in. Saving rebuilds the schedule and price. |
+| A question no policy answers | "Your policies do not answer this:" with the question. The owner can add an answer with "Edit reply." |
+| Editing the reply | The text opens with "Save" and "Cancel." The first draft stays below it as "First draft." |
+| Edit has a wrong date, time, or price | "This does not match the quote:" with the part that is wrong. It cannot be approved until fixed. |
+| Rejecting | Asks for a reason, then moves it to Done. Nothing is sent. |
+| AI is down or its daily limit is reached | The schedule and price still show, with a basic reply: "The AI is not available. Check this one closely." |
+| Approved, CRM sync worked | "Copied to the practice CRM. Nothing left FrontDesk." |
+| Approved, CRM sync failed 3 times | "Approved, but we could not copy it to the CRM." with "Try again" |
 | Demo expired | "This demo has reset." with "Start a new one" |
 
-**Not in step 1:** edit, reject, and asking for changes. Those buttons do not appear until they work.
+**Not in step 1:** asking for changes in plain words. That button does not appear until it works.
+
+### New request
+
+1. A box for the message, up to 2,000 characters, and three examples to tap: a season, a one-time party, and one with details missing
+2. "From" shows a made-up customer. It cannot be changed in the demo, so nobody types real contact details.
+3. "Send request" opens **Request** while the AI works
+
+| State | What happens |
+|---|---|
+| Working | "Reading the message," then "Checking dates," then "Writing the reply" |
+| Empty or too long | Says so beside the box, and keeps the text |
+| Not about renting a court | It goes to **Needs you** with "This does not look like a rental request." |
+
+### Inbox
+
+Three groups: **Needs you**, **Ready**, **Done**. Each row shows the customer, the dates asked for, the total, and why it needs the owner. Tapping one opens **Request**.
+
+| State | What happens |
+|---|---|
+| Nothing in a group | "Nothing here." |
+
+### Import
+
+1. Two buttons in the live demo: "Load messy customers" and "Load messy bookings." On a computer running FrontDesk locally, a file can also be picked.
+2. The result: "42 rows. 31 added, 4 already here, 7 set aside." (Example. Use the real counts.)
+3. Below it, the review list: row number, what is wrong in plain words, and the row as it arrived
+
+| State | What happens |
+|---|---|
+| Same file again | "Nothing new. Every good row was already here." |
+| Wrong columns | "This file is missing a column: phone." Nothing is loaded. |
+| File too big | "Files can be up to 1 MB and 2,000 rows." |
+
+### How it works
+
+Each step from top to bottom: what it did, what came back, how long it took, and its cost. The top line has the total time, cost, model, and prompt version. The sample request shows its recorded run, labeled "Recorded earlier." A stopped run shows where and why.
+
+### Numbers
+
+1. **Requests:** by day and where they are now
+2. **Replies:** median time to approve, and drafts approved without edits
+3. **Court use:** booked time against open time, for each court
+4. **AI:** runs, basic replies used, failures, typical speed, and cost
+5. **Imports:** rows added, already here, and set aside
+
+Every number has one line that says what it counts. The page covers the last 60 days. The top says "The gym's history is made up. AI numbers are real runs from this demo."
+
+| State | What happens |
+|---|---|
+| No AI runs yet | "No AI runs yet." with "Write a request" |
 
 ## 5. Later journeys
 
-### A real request (step 2, US1, US4, US9, US12)
+### A real renter's request (step 2, US1, US4, US9, US12)
+
+This adds a public form with contact details, and rental types, to the step 1 screens.
 
 1. A renter fills in **New request**, or the owner pastes a message there
 2. The renter sees "Got it. The gym will reply to you." The owner goes to the **Inbox**.
-3. The inbox has three groups: **Needs you**, **Ready**, **Done**
-4. Tapping one opens **Request**. If something is missing, that shows first, with the field to fix it.
-5. Fixing a field rebuilds the schedule and price on the same page
-6. The owner approves, edits, or rejects. Rejecting asks for a reason and drafts a polite reply.
+3. From there it works as in step 1. Rejecting now drafts a polite reply.
 
 | State | What happens |
 |---|---|
 | Empty inbox | "No requests yet." with "Copy your form link" and "Paste a message" |
-| AI is down | Schedule and price still show, with a basic reply: "Check this one closely." |
 | Rental type is turned off | The draft says so politely |
 | No rates set up | Goes to **Setup**, and comes back after |
 
@@ -191,4 +255,4 @@ If only part works, it says which part and why.
 
 ## 7. Approval
 
-- [ ] Ariya approves the step 1 flow
+- [ ] Ariya approves the step 1 flow (Draft 2)

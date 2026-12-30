@@ -1,7 +1,7 @@
 # FrontDesk Design Document
 
 **Owner:** Ariya Briscoe
-**Status:** Draft 10. Evals (section 15) and ops (section 16) have their own sections. Step 1 review answers added on December 21 (sections 8 and 17). Web on S3 and CloudFront, AWS setup in Terraform, and a $1 spending cap. Reasons are in `DECISIONS.md`.
+**Status:** Draft 11 (December 30, 2026). The first release now includes the AI, data import, the Numbers page, and a CRM sync. AWS is set up by hand first and moves into Terraform in step 2. Reasons are in `DECISIONS.md`.
 **Date:** December 19, 2026
 **Builds:** `PRD.md` (final draft). FR and NFR numbers point there.
 **Details in:** `APP-FLOW.md` (screens), `UI-STYLE.md` (look), `BACKEND-SCHEMA.md` (columns and access)
@@ -30,6 +30,9 @@ flowchart LR
   S --> D
   K --> D
   K --> O[Outbox table]
+  A --> I[Import code]
+  I --> D
+  O --> M[CRM: a stand-in for now]
   O -.later.-> E[Email provider]
   K -.later.-> P[Payment provider]
 ```
@@ -42,6 +45,8 @@ flowchart LR
 | Schedule and price | Dates, conflicts, swaps, totals | Call the AI |
 | Rules search | Find current passages for one venue | Return other venues' or old documents |
 | Booking | Approve, hold, accept, release | Run without an approval record |
+| Import | Load old customers and bookings, set bad rows aside | Guess a fix for a bad row, or log row contents |
+| CRM sync | Send an approved quote once | Run without an approval record |
 
 ## 3. The main request, step by step
 
@@ -50,36 +55,48 @@ flowchart LR
 3. **Validate.** Code checks the dates, times, group size, and court. Problems go to the owner. (FR16)
 4. **Schedule.** Code builds every session, finds conflicts, and picks swaps. (FR5 to FR8)
 5. **Price.** Code totals it from the rate table. (FR9, FR10)
-6. **Find rules.** Search runs for each question, plus topics that always apply, such as insurance and cancellation. (FR26 to FR29)
-7. **Compose.** AI writes the reply from the results above. Dates and prices are placeholders that code fills in. Rules come with a passage ID and exact quote.
+6. **Answer and compose.** The reply agent (section 4) uses read-only tools to answer the coach's questions and write the reply. It always searches the topics that apply to every rental, such as insurance and cancellation. Dates and prices are placeholders that code fills in. Rules come with a passage ID and exact quote. (FR11, FR26 to FR29)
+7. **Save the trace.** Every model call and tool call is saved as it happens. (FR18)
 8. **Verify.** Code runs the checks in section 7. One retry is allowed, then it goes to the owner. (FR12)
 9. **Ready for review.**
 
 Steps 4 and 5 do not depend on the AI, so correcting a field reruns them for free. (FR4)
 
-## 4. Change agent
+## 4. The agent
 
-For requests like "move the conflicts to Fridays and keep it under $2,800." (FR30, FR31)
+One small agent with a short list of tools. It gets two jobs, at different times:
+
+| Job | From step | Ends by calling |
+|---|---|---|
+| **Reply:** answer the coach's questions and draft the reply (FR11, FR29) | 1 | `propose_reply` |
+| **Change:** "move the conflicts to Fridays and keep it under $2,800" (FR30) | 5 | `propose_schedule` |
 
 | Tool | Gives back |
 |---|---|
 | `find_openings(space, date range, time window)` | Open times |
 | `price_schedule(sessions)` | Total and breakdown |
 | `search_rules(question)` | Passages |
-| `propose_schedule(sessions)` | Ends the run with a new version to verify |
+| `propose_reply(text, sources, unanswered questions)` | Ends the run with a draft to check |
+| `propose_schedule(sessions)`, step 5 | Ends the run with a new version to check |
+
+**Example.** The coach asks, "Do we need insurance, and is Saturday morning open if Tuesday doesn't work?" The schedule and price are already built by code. The agent searches the rules for insurance, looks up Saturday openings, prices them, and writes a reply that cites the insurance policy.
 
 - The server sets the venue. The agent cannot choose or change it.
-- Limits: 6 tool calls, 30 seconds
-- The result is a new quote version. The old one stays in history.
-- It runs the same checks and needs a new approval
-- Works before and after approval. After approval, the old hold stays until the new version is approved, then both switch in one transaction.
-- It can apply only discounts the owner's rules allow. It never suggests a price of its own.
+- Tools only read, in a read-only database transaction. The two `propose` tools hand back a draft. They do not save, send, or approve.
+- Limits (FR31): 6 tool calls. The Reply job also stops at 20 seconds, so the page gets an answer before the connection times out. The Change job gets 30.
+- At a limit, it says what it could not do, and the owner gets the template reply
+- It never suggests a price of its own. It can only repeat what `price_schedule` returned.
+- The checks in section 7 run on every result, and the owner still approves
 
-Why an agent here and not in the main request: the main steps never change, so fixed code is safer. Changes are open-ended, so choosing tools is useful.
+**Change job details:** the result is a new quote version, and the old one stays in history. After approval, the old hold stays until the new version is approved, then both switch in one transaction.
+
+**Why an agent for the reply and not for the schedule:** the schedule steps never change, so fixed code is safer. Questions are open-ended, so choosing tools is useful.
 
 ## 5. Rules search (RAG)
 
 **Documents.** Each demo venue has about 10 made-up documents: handbook, rental agreement, insurance policy, youth policy, cancellation policy, house rules, equipment list, parking, FAQ, and one old policy that has been replaced. They overlap on purpose, so search has to be good.
+
+**In step 1** the documents are Markdown files in the repo, loaded with the sample gym. Search uses meaning plus keyword, without reranking, and both ways are scored on 10 questions. Uploads, PDFs, reranking, and the 40 question comparison arrive in step 3.
 
 **Adding a document**
 1. Accept Markdown or text PDF, up to 5 MB. Reject scans with no text.
@@ -121,7 +138,8 @@ All tables with venue data carry `venue_id`.
 | `payment_schedule` | Amounts and due dates for a quote, and what is marked paid |
 | `price_snapshots` | The exact rules and steps used for each quote |
 | `documents`, `passages` | Rule documents, versions, text, embeddings, keyword index |
-| `requesters` | Name and one contact method, kept apart from the message |
+| `requesters` | Customers: name and one contact method, kept apart from the message |
+| `import_batches`, `import_issues` | Each file loaded, its row counts, and the rows set aside with a reason |
 | `requests` | Message, fields, status, delete date |
 | `quotes`, `quote_sessions` | Each version, its sessions, swaps, prices, and text |
 | `quote_sources` | Passage and exact quote for each rule |
@@ -133,10 +151,11 @@ All tables with venue data carry `venue_id`.
 | `change_requests` | Swaps, cancellations, and added sessions waiting for approval |
 | `ledger` | Amounts owed, credits, and overrides. Balance is the sum. |
 | `calendar_connections`, `external_busy` | Connected calendars, last sync, and busy times |
-| `outbox` | Messages to deliver. Preview only for now. |
+| `outbox` | Things to deliver after an approval. The CRM sync in step 1, email in step 7. |
 | `runs`, `run_steps` | Time, tokens, cost, model, and prompt version per step |
 | `audit_log` | Who did what |
-| `eval_cases`, `eval_runs`, `eval_results` | Published test results, loaded from the `evals/` folder |
+| `eval_cases`, `eval_runs`, `eval_results` | Published test results, loaded from the `evals/` folder. From step 3. Until then results are files in the repo and a table in the README. |
+| `numbers_*` views | The SQL behind the Numbers page |
 
 **The rule that prevents double booking (NFR1):**
 
@@ -172,7 +191,7 @@ Owner edits are free text, so after an edit code finds the dates, times, and pri
 - Swaps must not clash with other sessions in the same quote
 - Swap order: same time on another suitable space, then the closest time that day within 90 minutes, then the same time another day that week
 - Swap times are tried in 30 minute steps. If two times are equally close, the earlier one wins.
-- A suitable space is a different active space made of the same number of units. Step 2 replaces this with a court size on each space.
+- A suitable space is a different active space with the same `court_size`
 - A session crossing two rate periods is priced by the minute in each, then rounded once per session
 - Rounding is half up to the whole cent, once per step: once per session, and once per percent discount
 
@@ -194,9 +213,18 @@ One module holds the allowed changes. Anything else returns an error. If process
 
 ## 10. Approve and accept
 
-In roadmap step 1, approving only records the approval. Holds, links, and the outbox arrive in step 4.
+In roadmap step 1, approving saves the approval and an outbox row for the CRM, in one transaction. No court time is held or booked. Holds and links arrive in step 4.
 
-**Approve, in one database transaction**
+**CRM sync, from step 1 (FR62)**
+1. The outbox row can only exist if the approval does. The database enforces it.
+2. After the approval is saved, the API tries to send right away. The approval never waits on the CRM or fails because of it.
+3. The outbox row's ID goes with every try, so the CRM can ignore a repeat
+4. A failed try waits longer each time. There is no background job yet, so due retries run when the owner opens the inbox or the request.
+5. After 3 failed tries it stops, and the owner sees "Try again," which starts the count over
+- Two versions behind one interface, chosen by `CRM_PROVIDER`: `demo` is built in and sends nothing, so it is what the live demo uses. `http` sends to a real address, and tests point it at the fake CRM in `fakes/`.
+- It is a mock. Never call it an integration with a named CRM.
+
+**Approve, the full version from step 4, in one database transaction**
 1. Lock the quote. If it is already approved, return the first result.
 2. Confirm the person is an owner and the version is the one they were looking at
 3. Release expired holds that overlap these times
@@ -231,6 +259,7 @@ Expired holds are released when someone needs the time, so this still works on a
 | `GET /requests`, `GET /requests/{id}` | Owner, staff | Inbox and detail |
 | `PATCH /requests/{id}/fields` | Owner, staff | Correct fields, rebuild schedule |
 | `POST /quotes/{id}/changes` | Owner, staff | Run the change agent |
+| `POST /requests/{id}/draft` | Owner, staff | Read the request and draft the reply. Asking twice at once gives the same run. |
 | `PATCH /quotes/{id}` | Owner, staff | Edit the reply |
 | `POST /quotes/{id}/approve` | Owner | Approve and hold |
 | `POST /quotes/{id}/reject` | Owner | Reject |
@@ -244,8 +273,11 @@ Expired holds are released when someone needs the time, so this still works on a
 | `/documents` | Owner, not in demo | Manage rules |
 | `GET /runs/{id}` | Owner, staff | "How it works" data |
 | `GET /results` | Anyone | Published test results |
+| `POST /imports`, `GET /imports/{id}` | Owner. In the demo, only the bundled sample files. | Load a CSV, and see what was set aside |
+| `GET /numbers` | Owner, staff | The Numbers page |
+| `POST /outbox/{id}/retry` | Owner | Try a failed CRM sync again |
 
-- `POST /requests` returns right away. The page checks progress. From step 2 the AI work runs in a separate worker (section 17).
+- `POST /requests` saves and returns right away. In step 1 the page then calls `/draft`, which does the AI work in that one call and answers within 25 seconds. In step 2 the AI work moves to a separate worker (section 17), and the page checks progress instead.
 - Errors use one shape: code, plain message, and what to do next
 - A conflict returns 409. An expired link returns 410.
 
@@ -259,7 +291,9 @@ Expired holds are released when someone needs the time, so this still works on a
 4. **How it works:** each step with time, cost, and result
 5. **Coach page:** quote, swap calendar, messages, and after booking, the season and balance
 6. **Setup:** courts, hours, rates, discounts, fees, policies, calendars
-7. **Results:** test scores, search comparison, failures
+7. **Results:** test scores, search comparison, failures (step 3)
+8. **Import:** load a file, then the counts and the review list
+9. **Numbers:** requests, reply speed, court use, import quality, and AI health
 
 ## 13. Security
 
@@ -274,6 +308,9 @@ Expired holds are released when someone needs the time, so this still works on a
 | Someone runs up AI costs | Limits per visitor and per address, daily cap, saved results as backup |
 | Contact details leak | Stored apart, masked before the AI, kept out of logs, deleted after 30 days |
 | Harmful text shown on a page | Show messages and replies as plain text |
+| Someone uploads real customer data to the public demo | The live demo loads only our bundled sample files. New requests there use a made-up sender, so nobody types contact details. |
+| A huge or strange file | 1 MB and 2,000 rows at most, read as text only, and a cell is never run as a formula |
+| A view shows another gym's numbers | Every view uses the reader's own access rules (`security_invoker`), with a test |
 
 Masking catches common emails and phone numbers, not every possible personal detail. The demo asks visitors not to enter real information.
 
@@ -288,6 +325,8 @@ Masking catches common emails and phone numbers, not every possible personal det
 | Connected calendar cannot be reached | Drafts still work, but approval and acceptance stop until it is back |
 | Server or database is asleep | The landing page still loads, and the first action takes a few extra seconds |
 | A worker job fails 3 times | It moves to a failed queue, and the request goes to needs_owner |
+| The CRM is slow, down, or says no | The approval stands. Up to 3 tries, then "Try again." |
+| An import has bad rows | Good rows load. Bad ones go to the review list. |
 | Server stops mid-request | The request is marked failed after 2 minutes and can be retried |
 
 ## 15. Tests
@@ -299,9 +338,12 @@ Masking catches common emails and phone numbers, not every possible personal det
 - **Workflow:** saved AI responses, including broken ones
 - **Browser:** sample to approve to accept
 - **Price rules:** changing a rate changes the next quote, and never one already sent
-- **AI tests:** 60 requests, 40 rule questions, and 20 coach conversations, run on demand
+- **Outside services:** a small stand-in app in `fakes/` acts as the AI provider and the CRM. Tests set it to normal, slow, down, junk, or limited. It is never deployed.
+- **Import:** one bad row for every rule, and the same file twice
+- **Numbers:** each view against a small data set counted by hand
+- **AI tests:** 35 cases in step 1 (20 requests, 10 rule questions, 5 trick messages), growing to 60 requests, 40 rule questions, and 20 coach conversations. Run on demand.
 
-Every push runs everything except the live AI tests. Case files live in the repo. Keep 20 requests and 10 rule questions unseen while tuning prompts, and report that group separately.
+Every push runs everything except the live AI tests. Case files live in the repo. Keep about a quarter unseen while tuning prompts, and report that group separately. In step 1 that is 5 requests and 2 rule questions. At full size it is 20 and 10.
 
 **Evals and human grading.** A development tool in the `evals/` folder. It is never part of the live app.
 
@@ -310,7 +352,7 @@ Every push runs everything except the live AI tests. Case files live in the repo
 3. **Save:** grades are files in the repo, so every change is reviewable in git
 4. **Analyze:** group the failures by cause, fix the biggest group first, and run again
 5. **AI grader (step 6):** an AI scores the same outputs on the same rubric. Its agreement with Ariya's grades is measured. It is used for quick checks only where agreement is high.
-6. **Publish:** scores, failure groups, and grader agreement go on the results page and in the README
+6. **Publish:** scores, failure groups, and grader agreement go in the README from step 1, and on the results page from step 3
 
 The grading tool runs only on Ariya's computer and is not deployed.
 
@@ -327,7 +369,7 @@ The grading tool runs only on Ariya's computer and is not deployed.
 
 **Offline and online.** Offline evals run on the fixed test set before a change ships. Online evals watch the live demo: how often owners edit the AI draft, and which cases go to the owner. Interesting live cases are copied into the test set, so it grows from real use.
 
-**Eval gate (from step 2).** A pull request that changes a prompt, the model, or search settings runs the saved-response tests plus a small live set, and posts the scores next to `main`'s. A drop past the agreed limit blocks the merge, like a failing test.
+**Eval gate (from task 1.19).** Every pull request scores the saved AI answers. One that changes a prompt, the model, or search settings must also include a fresh live run, started by hand to stay inside the free limit, and shows its scores next to `main`'s. Ariya sets the limit after the first real scores. A drop past the agreed limit blocks the merge, like a failing test.
 
 ## 16. Ops: running it in production
 
@@ -340,9 +382,11 @@ Ops means knowing what the live system is doing, getting told when it breaks, an
 - **Runbook:** `docs/RUNBOOK.md` says what to do when the site is down, the kill switch fires, Neon runs out of free hours, or the AI limit is hit
 - **Postmortems:** after anything breaks, a short write-up: what happened, why, and the test or alarm that now catches it
 
-**From step 2**
+**With the AI, in step 1**
 - **AI tracing:** every AI step saves its time, tokens, cost, model, and prompt version in `runs` and `run_steps`. The "How it works" screen shows them.
 - **Prompt versions:** prompts are files in the repo with a version, so any result can be traced to the exact prompt
+
+**From step 2**
 - **Queue health:** an alarm when jobs land in the failed queue
 - **Dashboard:** one CloudWatch dashboard with requests, errors, speed, AI cost per day, and failed jobs
 
@@ -358,7 +402,7 @@ flowchart LR
   Q -.step 2.-> K[AWS Lambda: AI worker]
   K -.-> N
   F -.step 3.-> S[S3: policy files]
-  G[GitHub Actions + Terraform] -->|deploys| C
+  G[GitHub Actions] -->|deploys| C
   G -->|deploys| F
 ```
 
@@ -391,12 +435,21 @@ flowchart LR
 
 **One address for everything.** Pages and `/api` share one CloudFront address, so the browser never makes cross-site calls, and the API gets the same firewall and protection as the pages. Until a domain is added it is the `cloudfront.net` address. Later it can be `frontdesk.ariyabriscoe.dev` at no cost.
 
+**Why no queue in step 1:** one visitor waiting up to 25 seconds for one draft works without one, and it is one less thing to run. The limits are 20 seconds for the agent and 25 for the whole call. Check CloudFront's own wait limit in 1.3.
+
 **Why a queue in step 2:** Lambda stops when it sends its answer, so AI work cannot keep going in the background. The API puts a job in the queue, answers right away, and the worker does the rest. A job may arrive twice, so running it twice must give one result.
 
-**AWS rules**
-- The whole AWS setup is Terraform code in `infra/`. Nothing is built by clicking around the console, except the account itself and the state bucket below.
+**AWS setup in step 1: by hand, once**
+- AWS CLI commands, each one shown to Ariya before it runs
+- Every command goes in `docs/AWS-SETUP.md` in order, with names, region, and settings. No account ID or secret. If it is not in that file, it did not happen.
+- GitHub Actions still does every deploy: publish a new Lambda version, upload the web files, clear the CloudFront cache, check health, roll back if it fails
+
+**AWS setup from step 2: Terraform (task 2.1)**
+- `terraform import` brings each piece from `docs/AWS-SETUP.md` into `infra/`. Done when a plan shows no changes. After that, nothing is changed by hand.
 - Terraform keeps its record of what exists (the state file) in a private, versioned S3 bucket with S3 locking (`use_lockfile`), so two runs can never change things at once. No DynamoDB table.
 - On a pull request, GitHub Actions runs `terraform plan` and shows what would change. On merge to `main`, it runs `terraform apply`, uploads the web files, and clears the CloudFront cache.
+
+**AWS rules, always**
 - GitHub Actions signs in with a short-lived role (OIDC). No AWS keys are stored anywhere.
 - Each function's role can reach only what it needs
 - The account has no root login. Ariya signs in with an AWS Builder ID that has two-step sign-in. The CLI and Terraform use `aws login`, which gives short-lived credentials and stores no keys.
@@ -406,9 +459,9 @@ flowchart LR
 **Spending cap: $0 until Ariya says otherwise**
 - Everything stays inside always-free limits or $0 plans: Lambda, SQS, CloudFront flat-rate Free, Parameter Store standard, and CloudWatch free logs
 - One budget alert at $1, set before the first deploy
-- **Kill switch:** the $1 budget triggers a small function that sets both Lambdas' concurrency to 0, so the API stops until Ariya turns it back on. Budget data updates a few times a day, so this is a backstop, not an instant stop.
+- **Kill switch:** the $1 budget triggers a small function that sets every FrontDesk Lambda's concurrency to 0, so the API stops until Ariya turns it back on. Budget data updates a few times a day, so this is a backstop, not an instant stop.
 - A limit on how many copies of each Lambda can run at once, and logs kept 14 days. New accounts may have an account limit too low to set this. If so, Ariya asks AWS for a higher limit (free), and the account limit is the cap until then.
-- **Protection from the first deploy.** Before per-visitor limits arrive in task 1.13, the live API has only `/api/health`. It is protected by the Lambda limit above, the CloudFront plan's rate rule if the plan includes one, and a health check that reuses its database result for 30 seconds, so repeated calls cannot keep Neon awake. The daily AI limit arrives with the AI in step 2.
+- **Protection from the first deploy.** Until per-visitor limits and the daily AI limit work (task 1.13), `PUBLIC_DEMO` is off and the live API answers only `/api/health`. Everything else says "not found." It is protected by the Lambda limit above, the CloudFront plan's rate rule if the plan includes one, and a health check that reuses its database result for 30 seconds, so repeated calls cannot keep Neon awake. The API refuses to start with `PUBLIC_DEMO` on and no `AI_DAILY_LIMIT`.
 - Before task 1.3, check whether storing the API container (ECR) costs anything. If it does, ship the API as a zip with the same adapter.
 - CloudFront's flat-rate plans never bill overages, so traffic spikes cannot cost money
 - The Neon free plan needs no card, so it cannot bill. Check its rules for commercial use before a gym uses FrontDesk.
@@ -429,10 +482,10 @@ flowchart LR
 | API | Python, FastAPI, Uvicorn, pydantic-settings, managed with uv | Python 3.12, FastAPI 0.168.4, Uvicorn 0.58.0, pydantic-settings 2.16.4, uv 0.12.19 |
 | Database | PostgreSQL with btree_gist and pgvector, on Neon | PostgreSQL 18, the newest Neon fully supports (GA May 1, 2026). Locally the `pgvector/pgvector:pg18` image. |
 | Template components | shadcn/ui on Radix, with its `cn` helper | shadcn 4.24.1, radix-ui 1.9.1, cn 0.5.2 |
-| AWS | Terraform (AWS provider), Lambda Web Adapter | Terraform 1.17.3. The rest TBD in 1.3. |
+| AWS | Lambda Web Adapter. Terraform (AWS provider) from step 2. | TBD in 1.3. Terraform 1.17.3 is installed, used in 2.1. |
 | Talking to the database | psycopg 3 with psycopg-pool, in plain SQL | psycopg 3.3.10, psycopg-pool 3.3.4 |
 | Migrations | Alembic, with hand-written SQL | TBD in 1.5 |
-| AI workflow and search | LangGraph, pgvector | TBD in steps 2 and 3 |
+| AI workflow and search | LangGraph, pgvector | TBD in 1.16 and 1.17 |
 
 **Sign-in: Google, in step 4,** for owners and staff. FrontDesk stores no passwords. The demo never needs it, because a cookie links each visitor to their copy. The sign-in library is TBD before step 4.
 
@@ -448,9 +501,11 @@ flowchart LR
 | `WEB_ORIGIN` | The one site allowed to call the API (needed locally, where the two run on different ports) | 1.2 |
 | `RATE_LIMIT_SALT` | Random text used to hash visitor addresses | 1.13 |
 | `DEMO_HOURS` | How long a demo copy lasts | 1.13 |
+| `PUBLIC_DEMO` | Opens the live API past `/api/health`. Off unless set to `true`. Always on locally. | 1.3 |
+| `CRM_PROVIDER`, `CRM_URL` | `demo` (built in, sends nothing) or `http`, and where to send | 1.22 |
 | `QUEUE_URL` | The SQS queue for AI work | Step 2 |
 | `POLICY_BUCKET` | The S3 bucket for policy files | Step 3 |
-| `AI_PROVIDER`, `AI_MODEL`, `AI_API_KEY`, `AI_DAILY_LIMIT` | Which AI to use, its key, and the daily cap | Step 2 |
+| `AI_PROVIDER`, `AI_MODEL`, `AI_EMBED_MODEL`, `AI_API_KEY`, `AI_DAILY_LIMIT` | Which AI to use, its key, and the daily cap | 1.16 |
 
 ## 19. Ready for later
 
@@ -468,6 +523,9 @@ flowchart LR
 |---|---|---|
 | pgvector in Postgres | Separate vector database | One database, and venue filters stay simple |
 | LangGraph | Plain functions | Handles steps, retries, and the change agent |
+| By hand first, then Terraform | Terraform from the first deploy | Gets the AI work live sooner. The written steps make the move to Terraform a clean import. |
+| Stand-in CRM | A real CRM account | Free, sends nothing, and can be broken on purpose in tests |
+| SQL views for the Numbers page | Math in Python, or a BI tool | One place for each number, easy to check, and the SQL is visible |
 | Fixed workflow plus one small agent | Agent for everything | Predictable where mistakes cost money |
 | Placeholders for dates and prices | AI writes the numbers | Removes a whole type of mistake |
 | Database rule for double booking | Checking in code first | Two requests at once can both pass a code check |
@@ -483,8 +541,10 @@ flowchart LR
 - Free plan limits can change
 - Free AI limits may make the full test run slow. Run it in parts and save results.
 - All rule documents are made up, so scores show how it does on this test set, not on every gym
+- Step 1 is big. If it runs late, cut the CRM sync first (`ROADMAP.md`).
+- A setup done by hand can drift from its notes. That is why every step is written down and 2.1 comes right after launch.
 - This is a lot for one person. Finish each milestone before starting the next.
 
 ## 22. Approval
 
-- [ ] Ariya approves this design. Next is task 1.1 in `ROADMAP.md`.
+- [ ] Ariya approves Draft 11. Next is checkpoint C in `ROADMAP.md`.

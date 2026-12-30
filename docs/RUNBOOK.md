@@ -41,11 +41,17 @@ Each section answers: **how you notice**, **check**, **fix**, **after** (postmor
 - **Check:** Neon usage page. Which branch used the hours (`dev` or `main`)?
 - **Fix:** TBD in 1.3. Never reset `main`.
 
-## Daily AI limit reached (from step 2)
+## Daily AI limit reached (from task 1.16)
 
 - **Notice:** samples show "using saved results"
 - **Check:** today's AI cost and calls in `runs`
-- **Fix:** TBD in step 2. Expected behavior, not an outage, unless the limit was hit by abuse.
+- **Fix:** TBD in 1.16. Expected behavior, not an outage, unless the limit was hit by abuse.
+
+## CRM sync keeps failing (from task 1.22)
+
+- **Notice:** the request page says it could not be added to the customer system
+- **Check:** `outbox` rows with status `failed`, and their `last_error`
+- **Fix:** TBD in 1.22. The approval is safe either way.
 
 ---
 

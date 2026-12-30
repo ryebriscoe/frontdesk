@@ -15,7 +15,7 @@ Run before asking Ariya to approve a checkpoint. Show the real output.
 - [ ] All checks pass in GitHub Actions (from task 1.4)
 - [ ] Each new behavior has a test. Each fixed bug has a test that fails without the fix.
 - [ ] No test was skipped or weakened
-- [ ] AI changes (from step 2): saved-response tests pass, and the eval gate shows no drop past the limit
+- [ ] AI changes (from task 1.19): saved-response tests pass, and the eval gate shows no drop past the limit
 
 **Rules**
 - [ ] Every table and column is in `docs/BACKEND-SCHEMA.md`
@@ -27,7 +27,9 @@ Run before asking Ariya to approve a checkpoint. Show the real output.
 
 **Safety**
 - [ ] No secrets, `.env`, state files, or real data in the diff
-- [ ] Logs carry no names, contact details, or accept tokens
+- [ ] Logs carry no names, contact details, imported rows, or accept tokens
+- [ ] Every new view uses `security_invoker`, with a test that one gym cannot see another's numbers
+- [ ] Every AWS command run is in `docs/AWS-SETUP.md` (until task 2.1)
 - [ ] Every query runs as `frontdesk_app` with the venue set, except demo setup and cleanup
 
 **Docs**
@@ -46,7 +48,7 @@ Run before asking Ariya to approve a checkpoint. Show the real output.
 
 **A merge into `main`** (Ariya does this, since only Ariya touches `main`)
 - Open a pull request that reverts it: `git revert -m 1 <merge-commit>` on a new branch
-- Merging that pull request redeploys the old code and runs `terraform apply` with the old infrastructure. Read the Terraform plan before merging.
+- Merging that pull request redeploys the old code. From task 2.1 it also runs `terraform apply` with the old infrastructure, so read the Terraform plan before merging.
 
 **A migration**
 - Never edit a migration that has run anywhere shared. Write a new migration that reverses it.

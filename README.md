@@ -4,7 +4,7 @@ FrontDesk runs court rentals for gyms. A coach writes "Tuesdays and Thursdays 6 
 
 The design in one line: **the AI proposes, code checks, the owner decides, the database enforces.**
 
-**Status:** early. Milestone 1, task 1.2: the web app, API, and database run locally. Nothing is live yet. Results, a diagram, and screenshots will be added once there are real ones to show.
+**Status:** early. The web app, API, and database run locally, and every push is checked. The first release is being built: reading any request, sourced replies from an agent, messy data import, AI evals, and a live demo. Nothing is live yet. Results, a diagram, and screenshots will be added once there are real ones to show.
 
 ## Run it locally
 
@@ -25,7 +25,7 @@ docker compose exec api pytest
 
 ## Stack
 
-Next.js (static export) and TypeScript for the web, Python and FastAPI for the API, PostgreSQL 18 with pgvector. Planned: LangGraph for the AI steps, AWS (S3, CloudFront, Lambda) via Terraform, and Neon for the hosted database.
+Next.js (static export) and TypeScript for the web, Python and FastAPI for the API, PostgreSQL 18 with pgvector. Planned: LangGraph for the AI steps, AWS (S3, CloudFront, Lambda), and Neon for the hosted database. Terraform comes after the first release.
 
 ## Docs
 

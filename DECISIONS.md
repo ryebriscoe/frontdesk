@@ -2,6 +2,38 @@
 
 Newest at the top. Add one whenever a main choice is made or changed. Prices and limits were checked in December 2026 and can change.
 
+## December 30, 2026
+
+FrontDesk takes in the best parts of a second project idea, an AI customer operations platform. Approved by Ariya. Same product, same repo, same stack.
+
+### The first release now includes the AI
+- **Why:** the old step 1 had no AI in it. If time ran out, the demo would be a booking app, without the part that makes FrontDesk different.
+- **What moved into step 1:** reading any request, policy search, the reply agent, tracing, evals with a gate, the inbox, and editing or rejecting a draft
+- **What moved out:** Terraform, to step 2
+- **What still waits:** holds, coach page, date swaps, calendar sync, second venue, and steps 7 to 12
+- **What lost:** building the second idea as its own project (starts over, and support ticket agents are common), keeping the old order
+
+### New: messy data import, Numbers page, CRM sync
+- **Why:** a gym switching to FrontDesk already has messy records, wants to see how it is doing, and keeps customers in another system. FrontDesk had no answer for any of the three.
+- **Kept small:** two file types, eight rules, five SQL views, one stand-in CRM
+- **What lost:** a BI tool copy of the page, workflow tools, a second sync, invoices, and staff schedules. None would show anything new.
+- **First to cut if late:** the CRM sync
+
+### Agent for the reply, code for the schedule
+- **Why:** a coach's questions are open-ended, so choosing tools helps. Dates and prices are not, so they stay in code. The step 5 change agent reuses the same loop.
+- **What lost:** an agent that runs the whole request, and a fixed prompt that cannot look anything up
+
+### AWS by hand first, Terraform right after launch (changes December 20)
+- **Why:** it gets the AI work live sooner. Terraform is still coming, as task 2.1.
+- **How:** every command is saved in `docs/AWS-SETUP.md`, so `terraform import` can bring it in
+- **Cost of this choice:** some setup is done twice, and until 2.1 a change could be made that is not written down
+
+### No queue in the first release
+- **Why:** one draft in one 25 second call works without it. The queue and worker come in step 2.
+
+### The live demo takes no real contact details
+- **Why:** it is public. The import loads only our sample files, and new requests use a made-up customer.
+
 ## December 22, 2026
 
 Approved by Ariya.
@@ -36,7 +68,7 @@ Answers to the step 1 review, approved by Ariya.
 
 ### Swap and rounding details
 - Swap times are tried in 30 minute steps, and the earlier of two equally close times wins
-- Until step 2 adds a court size, a suitable space is a different active space made of the same number of units
+- Until step 2 adds a court size, a suitable space is a different active space made of the same number of units (changed December 30: court size is in step 1)
 - Rounding is half up to the cent, once per session and once per percent discount
 - **Why:** the docs did not say, and the same input must always give the same answer
 
@@ -52,7 +84,7 @@ Answers to the step 1 review, approved by Ariya.
 - **What lost:** Vercel (made for Next.js, but $20 a month once commercial), Amplify Hosting (the same parts hidden, and not a capped $0), a public S3 website (bucket open to the internet, no HTTPS on a domain)
 - **Cost of this choice:** Next.js runs as plain files with no server rendering. Coach links need a CloudFront Function, and Google sign-in goes through the API.
 
-### AWS setup: Terraform (replaces SAM)
+### AWS setup: Terraform (replaces SAM, moved to step 2 on December 30)
 - **Why:** the most widely used infrastructure-as-code tool, and it works with any cloud. Ariya wants to learn what most companies use.
 - **What lost:** AWS SAM (simplest for Lambda, but AWS only), AWS CDK (real code like Python, but AWS only and builds CloudFormation underneath)
 - **Cost of this choice:** a state file to look after, kept in S3 with locking

@@ -1,7 +1,7 @@
 # FrontDesk PRD (Product Requirements Document)
 
 **Owner:** Ariya Briscoe
-**Status:** Final draft. All open questions are answered.
+**Status:** Final draft, updated December 30, 2026: data import, the Numbers page, and CRM sync added (FR59 to FR62), and the AI moved into the first release.
 **Date:** December 19, 2026
 **Related:** `DESIGN.md` (how it is built), `APP-FLOW.md` (screens), `UI-STYLE.md` (look), `BACKEND-SCHEMA.md` (tables), Court rental booking dataset (the research)
 
@@ -164,6 +164,14 @@ Owners can change these at any time, with no developer:
 - Everyone is allowed until I turn a type off
 - A request for a type I do not take gets a polite draft that says so
 
+**US13. Bring my old data.** As an owner, I want to load my customers and bookings from a spreadsheet.
+- I see how many rows were added, already there, and set aside
+- Each row set aside says what is wrong with it
+
+**US14. See how it is going.** As an owner, I want one page with my numbers.
+- Each number says what it counts and over what dates
+- Made-up demo data is labeled as made up
+
 ## 9. Functional requirements
 
 Numbers stay fixed so the design document keeps matching.
@@ -218,9 +226,13 @@ Numbers stay fixed so the design document keeps matching.
 - **FR22:** Read a gym's existing calendar through a calendar feed
 - **FR44:** Write approved bookings back to Google Calendar, then to other systems that allow it
 - **FR45:** Check connected calendars again at approval and acceptance, and show the last sync time
+- **FR62:** Send each approved quote to the gym's customer system (CRM) exactly once. Retry a failed send up to 3 times, then let the owner try again.
 
 ### Accounts, setup, and records
 - **FR17:** Let owners run all setup on their own
+- **FR59:** Import old customers and bookings from a CSV file. Loading the same file twice adds nothing.
+- **FR60:** Set aside bad and duplicate rows in a review list, with the row number and a plain reason. Good rows still load.
+- **FR61:** Show the gym's numbers: requests by status, time to approve, drafts approved without edits, court use, import quality, and AI errors, speed, and cost
 - **FR32:** Two roles. Owners do everything. Staff draft but cannot approve or change prices.
 - **FR18:** Record every step, decision, time, and AI cost
 - **FR24:** Show the AI draft beside the owner's edit
@@ -281,6 +293,8 @@ Numbers stay fixed so the design document keeps matching.
 | Trick messages that caused an unsafe result | 0 |
 | AI grader agreement with human grades, on a published sample | Reported, with the cases where they disagree |
 
+The first release starts with 35 cases: 20 requests, 10 policy questions, and 5 trick messages. The set grows to the full size by step 5.
+
 How the test set is built and graded is in `DESIGN.md` section 15. It is a development tool, not part of the product.
 
 ## 12. Roadmap
@@ -289,12 +303,12 @@ Everything above is in the plan. Each step ends with a working release.
 
 **Core product**
 
-1. **First live version.** One sample request becomes a real schedule, price, and approval
-2. **Any request, any price rule.** AI reading, replies, checks, rental types, rates, discounts, fees, and payment terms
-3. **Policy answers.** Documents, search, sources, and search comparison
-4. **Safe booking.** Holds, overlapping requests, coach page, accept, swap dates, roles, and separate gym data
-5. **The whole season.** Coach messages, change agent, cancel and add sessions, balances
-6. **Connected mode.** Calendar feeds, Google Calendar, second venue, public test results, then a full design upgrade
+1. **First release.** Any request in plain words becomes a checked schedule, price, and sourced reply that the owner approves, edits, or rejects. Also: data import, the Numbers page, CRM sync, and published AI test results.
+2. **Setup and any price rule.** Owner setup screens, rental types, fees, and payment terms
+3. **Policy management.** Policy uploads, reranking, and the full search comparison
+4. **Safe booking.** Holds, overlapping requests, coach page, accept, swap dates, and roles
+5. **The whole season.** Coach messages, changes in plain words, cancel and add sessions, balances
+6. **Connected mode.** Calendar feeds, Google Calendar, second venue, full public test results, then a full design upgrade
 
 **Growing it**
 
@@ -312,6 +326,8 @@ Everything above is in the plan. Each step ends with a working release.
 | Connected calendar is out of date | Check again at approval and acceptance. Stop if it cannot be reached. |
 | AI misreads a request | Details are shown for correction, and uncertain ones are flagged |
 | Policies change | Only current versions are searched |
+| Old data is messy | Bad rows are set aside with a reason, and never block the good ones |
+| The CRM is down | The approval still counts, and the sync retries without sending twice |
 | Coaches swap dates over and over | One open change at a time per quote |
 | Owners approve without reading | Conflicts, swaps, and overrides are highlighted |
 | Text and call rules differ by place | Consent is recorded, and each channel launches only after its rules are checked |
