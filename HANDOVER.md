@@ -13,7 +13,7 @@
 - GitHub Actions: the last run on `checkpoint-b-online` (51150752758, December 22) passed both jobs. It covers `a09373c`. Later commits change docs only and have not been pushed.
 - Pull request 1, the throwaway test: closed without merging, branch deleted. It showed BLOCKED with a failing API test.
 - Branch protection on `main`: on. It needs a pull request and a passing "API checks". **"Web checks" is not required**, so a failing web check would not block a merge.
-- Draft 2 schema, run in a throwaway Postgres 18 container on December 30: the 23 tables for 1.5 load, and so do all 26 with the policy tables. Deleting a gym leaves no rows in the tables tried. Three problems found, listed under "Stuck".
+- Draft 2 schema, run in a throwaway Postgres 18 container on December 30: the 23 tables for 1.5 load, and so do all 26 with the policy tables. Deleting a gym leaves no rows in the tables tried. Three problems found and fixed in the doc the same day. Run again after the fix, as a 1.5 part and a 1.17 part: both load, one gym sees only its own rows, and no gym set shows nothing.
 - The API and web tests were not run again on December 30. No code changed.
 
 **Changed from the docs:**
@@ -23,18 +23,14 @@
 **Stuck or needs Ariya:**
 - Approve the two Draft 2 docs, and `langgraph` and `httpx` at run time for checkpoint D
 - Add "Web checks" to the `protect main` ruleset, then push and merge A and B
-- Schema problems to settle before 1.5:
-  - `frontdesk_owner` cannot create the `vector` extension locally ("Must be superuser"). It can create `btree_gist`. Not tested on Neon.
-  - The access rules in section 4 fail in 1.5, because they name the three policy tables that arrive in 1.17
-  - `frontdesk_setup` gets no rights on tables that later migrations add
-- Neon `dev`: only `frontdesk_app` has been created there. Migrations and the seed also need `frontdesk_owner` and `frontdesk_setup`.
+- Neon `dev`: only `frontdesk_app` has been created there. Migrations and the seed also need `frontdesk_owner`, `frontdesk_setup`, and the `vector` extension. SQL comes in 1.5.
 - pgAdmin: add the local and Neon `dev` connections
 - Laptop: clone or pull into `C:\Users\ariya\dev\frontdesk`, set the noreply email, run `scripts/setup.ps1`, make `.env`
-- Uncommitted on the PC: a Terraform draft of the $1 budget and kill switch (`infra/`, and 4 lines in `.gitignore`), written December 22 for what is now 2.1. Ariya decides where it goes.
+- The Terraform draft of the $1 budget and kill switch is on the local branch `terraform-draft` (PC only, not pushed), for 2.1. 1.3 can reuse its `infra/kill_switch/`.
 
 **Neon `dev` check:** done December 22. The app ran against Neon `dev`, `/api/health` answered ok, and Ariya saw the page say everything is connected. Auto-delete on `dev` is off (Ariya).
 
-**Next step:** Ariya answers the review questions, then merges A and B.
+**Next step:** Ariya approves the $1 budget command, then merges A and B. For 1.5: `db/init/` and `ci.yml` must create `vector`. For 1.6: pass "today" in, because the sample starts January 12, 2027.
 
 **AWS (checked December 30):**
 - **No $1 budget and no kill switch exist.** The December 22 Terraform apply did not reach this account: the state bucket is empty, and there are no budgets or Lambda functions. Both must exist before the first deploy (1.3).

@@ -34,6 +34,13 @@ FrontDesk takes in the best parts of a second project idea, an AI customer opera
 ### The live demo takes no real contact details
 - **Why:** it is public. The import loads only our sample files, and new requests use a made-up customer.
 
+### Schema review answers
+- **AI cost per step:** `run_steps` gets tokens and cost, because the How it works screen shows them. `quotes` gets `rejected_at`, so rejections can be counted by day.
+- **`vector` is created with the database users,** because `frontdesk_owner` is not allowed to. Each migration grants the rights for its own tables.
+- **Import files:** customers need a name and one contact, and an email wins over a phone. Bookings need the old system's booking ID, because without one the same file could load twice.
+- **Rows set aside are kept whole,** so the owner can fix them. They never go to the AI or into logs.
+- **What lost:** hiding contact details in the review list (the owner could not tell which row it was)
+
 ## December 22, 2026
 
 Approved by Ariya.

@@ -61,7 +61,7 @@ erDiagram
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS btree_gist;
-CREATE EXTENSION IF NOT EXISTS vector;
+-- The vector extension is created once with the database users (section 4), not here.
 
 -- One row per gym. Each demo visitor gets their own copy of the sample gym.
 CREATE TABLE venues (
@@ -158,7 +158,7 @@ CREATE TABLE discounts (
 
 ### Customers
 
-Contact details live here and nowhere else. They never go to the AI or into logs.
+This is the only table for contact details. They can also appear in two places we do not control: a message a coach typed (`requests.message`), and a row set aside by an import (`import_issues.row_data`, kept whole so the owner can fix it). Wherever they are, they never go to the AI or into logs.
 
 ```sql
 -- One row per customer. The same contact can only appear once per gym.
@@ -271,6 +271,7 @@ CREATE TABLE quotes (
   draft_source    text NOT NULL CHECK (draft_source IN ('ai', 'saved', 'template')),
   reply_text      text NOT NULL,                        -- starts as the draft. The owner can edit it.
   reject_reason   text,
+  rejected_at     timestamptz,
   created_at      timestamptz NOT NULL DEFAULT now(),
   CHECK (total_cents = subtotal_cents - discount_cents),
   UNIQUE (venue_id, id),
@@ -406,6 +407,9 @@ CREATE TABLE run_steps (
   output         jsonb,
   error          text,
   duration_ms    integer NOT NULL CHECK (duration_ms >= 0),
+  input_tokens   integer NOT NULL DEFAULT 0 CHECK (input_tokens >= 0),    -- 0 for steps that do not call the AI
+  output_tokens  integer NOT NULL DEFAULT 0 CHECK (output_tokens >= 0),
+  cost_microusd  bigint NOT NULL DEFAULT 0 CHECK (cost_microusd >= 0),
   UNIQUE (run_id, position),
   FOREIGN KEY (venue_id, run_id) REFERENCES runs (venue_id, id) ON DELETE CASCADE
 );
@@ -498,7 +502,7 @@ There is no vector index. Search filters to one gym first, which leaves well und
 | `requesters`, `reservations`, `reservation_units` (imports add to these) | Yes | Yes | No | No |
 | `import_batches` | Yes | Yes | the three row counts | No |
 | `requests` | Yes | Yes | `fields`, `status` | No |
-| `quotes` | Yes | Yes | `status`, `reply_text`, `reject_reason` | No |
+| `quotes` | Yes | Yes | `status`, `reply_text`, `reject_reason`, `rejected_at` | No |
 | `quote_sessions`, `price_snapshots`, `approvals`, `quote_sources`, `import_issues`, `run_steps` | Yes | Yes | No | No |
 | `runs` | Yes | Yes | all but the IDs, model, prompt version, and start time | No |
 | `outbox` ("Try again" sets `attempts` back to 0) | Yes | Yes | `status`, `attempts`, `last_error`, `next_attempt_at`, `sent_at` | No |
@@ -517,6 +521,8 @@ Imported bookings are the gym's own past records. They are the only bookings ste
 2. It sets that gym for one transaction: `SELECT set_config('app.venue_id', :id, true)`
 3. Row-level security hides every other gym's rows. If no gym is set, nothing is returned.
 
+Each migration adds the rules and rights for its own tables. This is the 1.5 part:
+
 ```sql
 DO $$
 DECLARE t text;
@@ -524,8 +530,8 @@ BEGIN
   FOREACH t IN ARRAY ARRAY[
     'units', 'spaces', 'space_units', 'opening_hours', 'closures', 'rates', 'discounts',
     'reservations', 'reservation_units', 'requests', 'quotes', 'quote_sessions',
-    'price_snapshots', 'approvals', 'requesters', 'import_batches', 'import_issues', 'documents',
-    'passages', 'quote_sources', 'runs', 'run_steps', 'outbox']
+    'price_snapshots', 'approvals', 'requesters', 'import_batches', 'import_issues',
+    'runs', 'run_steps', 'outbox']
   LOOP
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
     EXECUTE format(
@@ -543,21 +549,45 @@ CREATE POLICY setup_all ON venues TO frontdesk_setup USING (true) WITH CHECK (tr
 
 GRANT SELECT ON venues, units, spaces, space_units, opening_hours, closures, rates, discounts,
   reservations, reservation_units, requests, quotes, quote_sessions, price_snapshots, approvals,
-  requesters, import_batches, import_issues, documents, passages, quote_sources, runs, run_steps, outbox
+  requesters, import_batches, import_issues, runs, run_steps, outbox
   TO frontdesk_app;
 GRANT INSERT ON requests, quotes, quote_sessions, price_snapshots, approvals, requesters, reservations,
-  reservation_units, import_batches, import_issues, quote_sources, runs, run_steps, outbox TO frontdesk_app;
+  reservation_units, import_batches, import_issues, runs, run_steps, outbox TO frontdesk_app;
 GRANT UPDATE (fields, status) ON requests TO frontdesk_app;
-GRANT UPDATE (status, reply_text, reject_reason) ON quotes TO frontdesk_app;
+GRANT UPDATE (status, reply_text, reject_reason, rejected_at) ON quotes TO frontdesk_app;
 GRANT UPDATE (rows_added, rows_unchanged, rows_rejected) ON import_batches TO frontdesk_app;
 GRANT UPDATE (quote_id, status, input_tokens, output_tokens, cost_microusd, problem, finished_at)
   ON runs TO frontdesk_app;
 GRANT UPDATE (status, attempts, last_error, next_attempt_at, sent_at) ON outbox TO frontdesk_app;
--- Numbers views: GRANT SELECT to frontdesk_app when they are created in 1.21.
+-- Covers only tables that exist now. Later migrations grant their own.
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO frontdesk_setup;
 ```
 
-The three users are created once per database, outside the migrations, because they have passwords.
+The 1.17 part, in the same migration as the policy tables:
+
+```sql
+DO $$
+DECLARE t text;
+BEGIN
+  FOREACH t IN ARRAY ARRAY['documents', 'passages', 'quote_sources']
+  LOOP
+    EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', t);
+    EXECUTE format(
+      'CREATE POLICY one_gym ON %I TO frontdesk_app
+         USING      (venue_id = nullif(current_setting(''app.venue_id'', true), '''')::uuid)
+         WITH CHECK (venue_id = nullif(current_setting(''app.venue_id'', true), '''')::uuid)', t);
+    EXECUTE format('CREATE POLICY setup_all ON %I TO frontdesk_setup USING (true) WITH CHECK (true)', t);
+  END LOOP;
+END $$;
+
+GRANT SELECT ON documents, passages, quote_sources TO frontdesk_app;
+GRANT INSERT ON quote_sources TO frontdesk_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON documents, passages, quote_sources TO frontdesk_setup;
+```
+
+The Numbers views get `GRANT SELECT` to `frontdesk_app` in 1.21, when they are created.
+
+The three users and the `vector` extension are created once per database, outside the migrations. The users have passwords, and `vector` needs more rights than `frontdesk_owner` has.
 
 ## 5. What the code must check
 
@@ -570,6 +600,13 @@ The database cannot catch these, so each needs a test:
 - A space's `court_size` matches the units it uses
 - Every `quoted_text` is word for word in its passage, and the passage is from an active document in effect today
 - An import's three counts add up to its total when it finishes
+
+**Import files.** CSV with a header row. Dates and times are in the gym's local time.
+
+| File | Columns | Required |
+|---|---|---|
+| Customers | `name`, `email`, `phone` | `name`, and one of `email` or `phone`. If both are there, the email is kept. |
+| Bookings | `booking_id`, `customer_contact`, `court`, `date`, `start`, `end`, `label` | All. `booking_id` is saved as `external_ref`, so the same file twice adds nothing. |
 
 **Import rules.** Each one is a name in `import_issues.rule`, with a bad row in the sample files that trips it:
 
@@ -603,7 +640,7 @@ The template gym is stored around the January 12, 2027 season. Each demo copy is
 |---|---|---|
 | Does Neon's free plan allow three separate users? | Task 1.3 | Confirm it does. If not, stop and ask Ariya. |
 | How many numbers are in one embedding? | Task 1.16 | Set by the embedding model that comes with the chosen AI provider |
-| Can `frontdesk_owner` create the `vector` extension, locally and on Neon? | Task 1.5 | Check both. If not, create it once with the database users. |
+| Can Neon's admin role create the `vector` extension? Locally `frontdesk_owner` cannot (checked December 30), so it is created with the database users. | Task 1.5 | Create it there the same way, and confirm |
 | How long does a visitor's copy last? | Task 1.13 | 24 hours |
 
 ## 8. Approval
