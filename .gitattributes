@@ -1,0 +1,9 @@
+# Store text with LF line endings, so files match on both Windows computers,
+# in Docker, and in GitHub Actions. Shell scripts break with CRLF in Linux containers.
+* text=auto eol=lf
+
+*.ps1 text eol=crlf
+*.png binary
+*.jpg binary
+*.pdf binary
+*.woff2 binary
