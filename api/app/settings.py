@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     database_url: str
     setup_database_url: str | None = None
     web_origin: str = "http://localhost:3000"
+    public_demo: bool = False
 
 
 @lru_cache

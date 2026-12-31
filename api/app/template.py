@@ -39,7 +39,8 @@ TEMPLATE_ID = fixed_id("venue")
 def load_template(conn: psycopg.Connection) -> None:
     """Add or update the whole sample gym in one transaction."""
     gym = json.loads(GYM_FILE.read_text(encoding="utf-8"))
-    with conn.transaction():
+    # A pipeline sends the rows together instead of waiting for each answer.
+    with conn.transaction(), conn.pipeline():
         for table, row in _rows(gym):
             _save(conn, table, row)
 

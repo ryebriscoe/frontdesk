@@ -3,11 +3,14 @@
 import os
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
 
 import psycopg
 import pytest
-from psycopg.errors import DeadlockDetected, ExclusionViolation
+from psycopg.errors import ExclusionViolation
+from psycopg.types.range import TimestamptzRange
 
+from app.schedule.bookings import TimeTaken, take_court_time
 from tests.db.gyms import book, make_gym
 
 SIX_TO_EIGHT = "[2027-01-13 02:00+00, 2027-01-13 04:00+00)"
@@ -15,16 +18,27 @@ EIGHT_TO_TEN = "[2027-01-13 04:00+00, 2027-01-13 06:00+00)"
 
 
 def test_twenty_people_at_once_exactly_one_wins(setup_conn: psycopg.Connection) -> None:
+    """Any deadlock would raise here, and fail the test."""
     gym = make_gym(setup_conn)
+    full_court = gym.spaces["Full court"]
+    start = datetime(2027, 1, 13, 2, tzinfo=UTC)
+    during = TimestamptzRange(start, start + timedelta(hours=2))
     start_together = threading.Barrier(20)
 
     def try_to_book(_: int) -> bool:
         with psycopg.connect(os.environ["SETUP_DATABASE_URL"], autocommit=True) as conn:
             start_together.wait()
             try:
-                book(conn, gym, "Full court", SIX_TO_EIGHT)
+                with conn.transaction():
+                    row = conn.execute(
+                        "INSERT INTO reservations (venue_id, space_id, label, status) "
+                        "VALUES (%s, %s, 'Team', 'booked') RETURNING id",
+                        (gym.id, full_court),
+                    ).fetchone()
+                    assert row is not None
+                    take_court_time(conn, gym.id, row[0], full_court, during)
                 return True
-            except (ExclusionViolation, DeadlockDetected):
+            except TimeTaken:
                 return False
 
     with ThreadPoolExecutor(20) as pool:
