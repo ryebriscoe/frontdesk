@@ -7,13 +7,15 @@ import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request, Response
+from fastapi import Depends, FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.db import close_pool
+from app.errors import add_error_handlers, error_body
 from app.logs import configure_logging, request_id_var
-from app.routes import health
+from app.routes import health, imports
+from app.routes.access import demo_is_open
 from app.settings import get_settings
 
 log = logging.getLogger("app.requests")
@@ -22,11 +24,6 @@ REQUEST_ID_HEADER = "X-Request-ID"
 # A request ID from the browser is kept only if it looks like one, so a caller
 # cannot put arbitrary text into the logs.
 _VALID_REQUEST_ID = re.compile(r"^[A-Za-z0-9-]{8,64}$")
-
-
-def error_body(code: str, message: str, next_step: str) -> dict[str, dict[str, str]]:
-    """The one error shape (DESIGN 11): a code, a plain message, and what to do next."""
-    return {"error": {"code": code, "message": message, "next": next_step}}
 
 
 @asynccontextmanager
@@ -84,7 +81,9 @@ def create_app() -> FastAPI:
         finally:
             request_id_var.reset(token)
 
+    add_error_handlers(app)
     app.include_router(health.router, prefix="/api")
+    app.include_router(imports.router, prefix="/api", dependencies=[Depends(demo_is_open)])
     return app
 
 

@@ -77,7 +77,7 @@ Approved by Ariya on December 21, 2026 (`ROADMAP.md`, "Packages for step 1"). An
 | `pydantic-settings` | Reads settings from the environment | 1.2 |
 | `psycopg[binary]`, `psycopg-pool` | Plain SQL to Postgres | 1.2 |
 | `alembic` (brings `sqlalchemy`) | Migrations. SQLAlchemy is used only by Alembic. | 1.5 |
-| `tzdata` | Time zone data. Windows has none. | 1.6 |
+| `tzdata` | Time zone data. Windows has none. | 1.5 |
 | `pytest`, `httpx`, `ruff`, `mypy` | Tests, test client, lint and format, type checks | 1.2 |
 | `hypothesis` | Random input tests | 1.6 |
 | Lambda Web Adapter layer | Runs the API on Lambda | 1.3 |
@@ -101,11 +101,15 @@ Run from the repo root unless it says otherwise. Docker Desktop must be running.
 | Web lint, types, build (in `web/`) | `npm run lint`, `npm run typecheck`, `npm run build` |
 | Web format (in `web/`) | `npm run format` (fix), `npm run format:check` (check only) |
 | Same checks in GitHub Actions | `.github/workflows/ci.yml`, on every push and pull request |
+| Create or update the tables | `docker compose exec api alembic upgrade head` |
+| Undo the last migration | `docker compose exec api alembic downgrade -1` |
+| Wipe every gym and load the sample gym (local and Neon `dev` only) | `docker compose exec api python -m app.seed` |
+| Add or update the sample gym, never deletes (the only one allowed on `main`) | `docker compose exec api python -m app.template` |
 | Wipe the local database and start fresh | `docker compose down -v` (deletes local data only) |
 
 Addresses: web http://localhost:3000, API http://localhost:8000/api, health http://localhost:8000/api/health, database `localhost:5432`.
 
-Migrate, seed, and load-template commands arrive in task 1.5.
+The migrate and seed commands use `MIGRATION_DATABASE_URL` and `SETUP_DATABASE_URL`. Left empty in `.env`, they mean the local Docker database. After wiping it with `down -v`, run the first and third commands again.
 
 ## Databases
 
@@ -170,4 +174,7 @@ One line per bug: what broke, why, and the test that now catches it.
 - **1.2:** uvicorn's `color_message` put terminal color codes in the logs. Test: `test_terminal_color_copy_of_message_is_dropped`.
 - **1.2:** recreating a container without `--build` brings back the code from when the image was built, because watch only copies files when they change. Always start with `docker compose up --build --watch`.
 - **1.2:** Next.js 16 writes its own `AGENTS.md` and collects telemetry unless told not to. `agentRules: false` in `web/next.config.ts` and `NEXT_TELEMETRY_DISABLED` in `docker-compose.yml`.
+- **1.15:** 20 people booking the same time deadlocked, and Postgres took a second to break each one, because a plain `INSERT` into `reservation_units` makes them wait for each other. Always use `take_court_time` (`api/app/schedule/bookings.py`). Test: `test_twenty_people_at_once_exactly_one_wins`.
+- **1.15:** a test that needs the demo off passed on the computer but failed in Docker, because Docker Compose sets `PUBLIC_DEMO=true`. `tests/conftest.py` now turns it off for every test. Test: `test_everything_but_health_is_closed_while_the_demo_is_off`, run in Docker.
+- **1.5:** each test connection took 2 seconds on Windows, because `localhost` tries IPv6 first and Docker listens only on `127.0.0.1`. `tests/conftest.py` switches the address, which took the suite from 93 to 5 seconds.
 - **1.4:** the type check passed on this computer but failed in GitHub Actions (`Cannot find name 'LayoutProps'`), because Next.js writes those types into `.next/`, which a fresh checkout does not have. `npm run typecheck` runs `next typegen` first. Test: the CI "Types" step, which starts from a clean checkout.

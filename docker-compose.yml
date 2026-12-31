@@ -26,9 +26,12 @@ services:
       # Empty DATABASE_URL in .env means the local Docker database. Paste the Neon dev
       # URL there to use the shared database instead.
       DATABASE_URL: ${DATABASE_URL:-postgresql://frontdesk_app:frontdesk_local@db:5432/frontdesk}
+      SETUP_DATABASE_URL: ${SETUP_DATABASE_URL:-postgresql://frontdesk_setup:frontdesk_local@db:5432/frontdesk}
+      MIGRATION_DATABASE_URL: ${MIGRATION_DATABASE_URL:-postgresql://frontdesk_owner:frontdesk_local@db:5432/frontdesk}
       # Always the local test database, whatever .env says.
       TEST_DATABASE_URL: postgresql://frontdesk_app:frontdesk_local@db:5432/frontdesk_test
       WEB_ORIGIN: http://localhost:3000
+      PUBLIC_DEMO: "true"   # always on locally, off on AWS until task 1.13
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:

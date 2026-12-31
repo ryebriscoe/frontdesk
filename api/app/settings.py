@@ -9,7 +9,9 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(extra="ignore")
 
     database_url: str
+    setup_database_url: str | None = None
     web_origin: str = "http://localhost:3000"
+    public_demo: bool = False
 
 
 @lru_cache

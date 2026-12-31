@@ -1,0 +1,21 @@
+booking_id,customer_contact,court,date,start,end,label
+OLD-101,marcus.bell@example.com,Full court,2026-10-06,18:00,20:00,Fall tryouts
+OLD-102,marcus.bell@example.com,full court,10/8/2026,6:00 PM,8:00 PM,Fall tryouts
+OLD-103,jordan.reyes@example.com,Half court A,2026-10-07,4pm,6pm,Youth clinic
+OLD-104,Elena.Petrova@example.com,HALF COURT B,10/07/2026,6:30 pm,8:30 pm,Volleyball club
+OLD-105,sam.whitfield@example.com,Full court,2026-10-06,19:00,21:00,Adult league
+OLD-106,priya.nair@example.com,Court 3,2026-10-09,17:00,19:00,School team
+OLD-107,(831) 555-0127,Full court,2026-10-13,12:00,13:30,Lunch pickup
+OLD-108,chris.t@example.com,Full court,2026-10-15,12:00,13:30,Lunch pickup
+OLD-109,grace.okafor@example.com,Half court A,2027-04-31,09:00,12:00,Skills clinic
+OLD-110,grace.okafor@example.com,Half court A,2027-04-24,12:00,09:00,Skills clinic
+OLD-111,nadia,Half court B,sometime in April,19:00,,Dance rehearsal
+OLD-103,jordan.reyes@example.com,Half court A,2026-10-07,16:00,18:00,Youth clinic
+OLD-112,18315550139,Half court B,2027-04-08,19:00,20:30,Dance rehearsal
+OLD-113,tomas.aguilar@example.com,Full court,4/6/27,18:00,20:00,Futsal night
+,tomas.aguilar@example.com,Full court,2027-04-13,18:00,20:00,Futsal night
+OLD-114,tomas.aguilar@example.com,Full court,2027-04-13,18:00,20:00,Futsal night
+OLD-115,dev.malhotra@example.com,Half court A,2027-04-13,19:00,20:00,Private training
+OLD-116,dev.malhotra@example.com,Half court A,2027-04-13,20:00,21:00,Private training
+OLD-117,831-555-0152,Half court A,2027-04-14,7:00,8:00,Morning drills
+OLD-118,sam.whitfield@example.com,Full court,2027-04-18,17:00,21:00,Adult league
