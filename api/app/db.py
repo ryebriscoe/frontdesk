@@ -5,8 +5,12 @@ a minute. An open connection keeps Neon's compute awake and uses up free hours.
 """
 
 import logging
+from collections.abc import Iterator
+from contextlib import contextmanager
 from urllib.parse import urlsplit
+from uuid import UUID
 
+from psycopg import Connection
 from psycopg_pool import ConnectionPool
 
 from app.settings import get_settings
@@ -42,6 +46,22 @@ def get_pool() -> ConnectionPool:
         )
         log.info("database pool ready", extra={"database": describe_target(url)})
     return _pool
+
+
+@contextmanager
+def venue_transaction(venue_id: UUID, conn: Connection | None = None) -> Iterator[Connection]:
+    """One transaction that can only see and change one gym (BACKEND-SCHEMA 4).
+
+    The gym is set for this transaction only, so it cannot leak to the next
+    visitor who gets the same pooled connection.
+    """
+    if conn is None:
+        with get_pool().connection() as pooled, venue_transaction(venue_id, pooled):
+            yield pooled
+        return
+    with conn.transaction():
+        conn.execute("SELECT set_config('app.venue_id', %s, true)", (str(venue_id),))
+        yield conn
 
 
 def close_pool() -> None:

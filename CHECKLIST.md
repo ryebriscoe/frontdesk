@@ -54,7 +54,7 @@ Run before asking Ariya to approve a checkpoint. Show the real output.
 - Never edit a migration that has run anywhere shared. Write a new migration that reverses it.
 - On `dev`: run the reverse migration, or reset `dev` if Ariya agrees
 - On `main`: run the reverse migration only after Ariya approves. If data was lost, use Neon's restore window (check the current free-plan limit). Never reset `main`.
-- Exact commands are TBD when the migration tool is chosen in task 1.2.
+- The command is `alembic downgrade -1`. See `AGENTS.md`, Commands.
 
 **A bad deploy**
 - The deploy rolls the API back by itself when `/api/health` fails. Steps are in `docs/RUNBOOK.md`.

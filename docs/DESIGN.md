@@ -484,7 +484,7 @@ flowchart LR
 | Template components | shadcn/ui on Radix, with its `cn` helper | shadcn 4.24.1, radix-ui 1.9.1, cn 0.5.2 |
 | AWS | Lambda Web Adapter. Terraform (AWS provider) from step 2. | TBD in 1.3. Terraform 1.17.3 is installed, used in 2.1. |
 | Talking to the database | psycopg 3 with psycopg-pool, in plain SQL | psycopg 3.3.10, psycopg-pool 3.3.4 |
-| Migrations | Alembic, with hand-written SQL | TBD in 1.5 |
+| Migrations | Alembic, with hand-written SQL | Alembic 1.20.1 (SQLAlchemy 2.1.10) |
 | AI workflow and search | LangGraph, pgvector | TBD in 1.16 and 1.17 |
 
 **Sign-in: Google, in step 4,** for owners and staff. FrontDesk stores no passwords. The demo never needs it, because a cookie links each visitor to their copy. The sign-in library is TBD before step 4.

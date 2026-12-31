@@ -17,3 +17,9 @@ CREATE DATABASE frontdesk_test OWNER frontdesk_owner;
 -- Only these three users may connect. Table rights come from the migrations (task 1.5).
 REVOKE CONNECT ON DATABASE frontdesk, frontdesk_test FROM PUBLIC;
 GRANT CONNECT ON DATABASE frontdesk, frontdesk_test TO frontdesk_owner, frontdesk_setup, frontdesk_app;
+
+-- Only a superuser may create this one. The migrations create btree_gist themselves.
+\connect frontdesk
+CREATE EXTENSION IF NOT EXISTS vector;
+\connect frontdesk_test
+CREATE EXTENSION IF NOT EXISTS vector;

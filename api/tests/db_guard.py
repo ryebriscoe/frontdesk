@@ -1,6 +1,6 @@
 """Tests may only ever touch the local test database (AGENTS.md, Databases)."""
 
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urlunsplit
 
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "db"}
 
@@ -21,3 +21,11 @@ def check_test_database_url(url: str | None) -> str:
     if not name.endswith("_test"):
         raise UnsafeTestDatabase(f"Test database names end in _test, not {name!r}.")
     return url
+
+
+def as_user(url: str, user: str) -> str:
+    """The same local test database as another user. All three share one local password."""
+    parts = urlsplit(check_test_database_url(url))
+    return urlunsplit(
+        parts._replace(netloc=f"{user}:{parts.password}@{parts.netloc.split('@')[-1]}")
+    )

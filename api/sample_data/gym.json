@@ -1,0 +1,93 @@
+{
+  "venue": {"name": "Harbor Street Gym", "time_zone": "America/Los_Angeles"},
+  "units": ["Half A", "Half B"],
+  "spaces": [
+    {"name": "Full court", "court_size": "full", "units": ["Half A", "Half B"]},
+    {"name": "Half court A", "court_size": "half", "units": ["Half A"]},
+    {"name": "Half court B", "court_size": "half", "units": ["Half B"]}
+  ],
+  "opening_hours": [
+    {"weekdays": [0, 1, 2, 3, 4, 5, 6], "start": "08:00", "end": "22:00"}
+  ],
+  "closures": [
+    {"unit": null, "date": "2026-11-26", "start": "08:00", "end": "22:00", "reason": "Thanksgiving"},
+    {"unit": null, "date": "2026-12-25", "start": "08:00", "end": "22:00", "reason": "Christmas Day"},
+    {"unit": null, "date": "2027-01-01", "start": "08:00", "end": "22:00", "reason": "New Year's Day"},
+    {"unit": "Half B", "date": "2027-01-23", "start": "08:00", "end": "14:00", "reason": "Floor repair"}
+  ],
+  "rates": [
+    {"space": "Full court", "weekdays": [0, 1, 2, 3, 4, 5, 6], "start": "08:00", "end": "22:00", "cents_per_hour": 7000},
+    {"space": "Half court A", "weekdays": [0, 1, 2, 3, 4, 5, 6], "start": "08:00", "end": "22:00", "cents_per_hour": 4000},
+    {"space": "Half court B", "weekdays": [0, 1, 2, 3, 4, 5, 6], "start": "08:00", "end": "22:00", "cents_per_hour": 4000}
+  ],
+  "discounts": [
+    {"name": "20 or more sessions", "min_sessions": 20, "percent": "10"}
+  ],
+  "customers": [
+    {"name": "Jordan Reyes", "contact": "jordan.reyes@example.com"},
+    {"name": "Sam Whitfield", "contact": "sam.whitfield@example.com"},
+    {"name": "Priya Nair", "contact": "priya.nair@example.com"},
+    {"name": "Marcus Bell", "contact": "marcus.bell@example.com"},
+    {"name": "Elena Petrova", "contact": "elena.petrova@example.com"},
+    {"name": "Tomas Aguilar", "contact": "tomas.aguilar@example.com"},
+    {"name": "Grace Okafor", "contact": "grace.okafor@example.com"},
+    {"name": "Dev Malhotra", "contact": "dev.malhotra@example.com"},
+    {"name": "Hannah Lindqvist", "contact": "18315550114"},
+    {"name": "Chris Tanaka", "contact": "18315550127"},
+    {"name": "Nadia Haddad", "contact": "18315550139"},
+    {"name": "Owen Fitzgerald", "contact": "18315550152"}
+  ],
+  "bookings": [
+    {"label": "Fall team rental", "customer": "Marcus Bell", "space": "Full court", "weekdays": [1, 3], "first": "2026-11-03", "last": "2026-12-17", "start": "18:00", "end": "20:00", "skip": ["2026-11-26"]},
+    {"label": "Youth league practice", "customer": "Jordan Reyes", "space": "Half court A", "weekdays": [0, 2], "first": "2026-11-02", "last": "2027-03-24", "start": "16:00", "end": "18:00"},
+    {"label": "Volleyball club", "customer": "Elena Petrova", "space": "Half court B", "weekdays": [0, 2], "first": "2026-11-02", "last": "2027-03-24", "start": "18:30", "end": "20:30"},
+    {"label": "Lunch pickup", "customer": "Chris Tanaka", "space": "Full court", "weekdays": [1, 3], "first": "2026-10-27", "last": "2027-03-25", "start": "12:00", "end": "13:30", "skip": ["2026-11-26"]},
+    {"label": "Saturday skills clinic", "customer": "Grace Okafor", "space": "Half court A", "weekdays": [5], "first": "2026-10-31", "last": "2027-03-27", "start": "09:00", "end": "12:00"},
+    {"label": "Adult league", "customer": "Sam Whitfield", "space": "Full court", "weekdays": [6], "first": "2026-11-01", "last": "2027-03-28", "start": "17:00", "end": "21:00"},
+    {"label": "Parent meeting", "customer": "Jordan Reyes", "space": "Half court A", "weekdays": [3], "first": "2027-01-28", "last": "2027-01-28", "start": "18:00", "end": "19:00"},
+    {"label": "School tournament", "customer": "Priya Nair", "space": "Full court", "weekdays": [1], "first": "2027-02-16", "last": "2027-02-16", "start": "17:00", "end": "21:00"},
+    {"label": "Dance rehearsal", "customer": "Nadia Haddad", "space": "Half court B", "weekdays": [3], "first": "2027-03-18", "last": "2027-03-18", "start": "19:00", "end": "20:30"}
+  ],
+  "past_requests": [
+    {"received": "2026-10-27 19:12", "customer": "Jordan Reyes", "message": "Hi, can we rent half a court on Tuesday evening for a birthday party? About 15 kids.", "status": "quoted"},
+    {"received": "2026-10-28 09:29", "customer": "Tomas Aguilar", "message": "Looking for a half court on Thursday morning for private training, one hour.", "status": "quoted"},
+    {"received": "2026-10-30 20:46", "customer": "Nadia Haddad", "message": "Hey, is there anything open on Saturday around lunch? Half court is fine.", "status": "quoted"},
+    {"received": "2026-10-31 17:13", "customer": "Marcus Bell", "message": "Do you have the full court open on Monday from 7 to 9pm? We have 10 guys for a pickup run.", "status": "quoted"},
+    {"received": "2026-11-02 15:30", "customer": "Hannah Lindqvist", "message": "Can our church group use the gym on Wednesday? We would need the full court for 2 hours.", "status": "quoted"},
+    {"received": "2026-11-03 12:47", "customer": "Sam Whitfield", "message": "We run a small volleyball group and want Friday nights for 6 weeks. Is that possible?", "status": "quoted"},
+    {"received": "2026-11-04 15:14", "customer": "Grace Okafor", "message": "Our team needs a practice spot on Sundays this month, any time after 5. What would it cost?", "status": "quoted"},
+    {"received": "2026-11-06 13:31", "customer": "Owen Fitzgerald", "message": "What do you charge for the full court on a Tuesday night, and do we need insurance?", "status": "closed"},
+    {"received": "2026-11-07 10:48", "customer": "Elena Petrova", "message": "Hi, can we rent half a court on Thursday evening for a birthday party? About 15 kids.", "status": "quoted"},
+    {"received": "2026-11-09 08:15", "customer": "Chris Tanaka", "message": "Looking for a half court on Saturday morning for private training, one hour.", "status": "quoted"},
+    {"received": "2026-11-10 18:32", "customer": "Priya Nair", "message": "Hey, is there anything open on Monday around lunch? Half court is fine.", "status": "quoted"},
+    {"received": "2026-11-11 08:49", "customer": "Dev Malhotra", "message": "Do you have the full court open on Wednesday from 7 to 9pm? We have 10 guys for a pickup run.", "status": "quoted"},
+    {"received": "2026-11-13 19:16", "customer": "Jordan Reyes", "message": "Can our church group use the gym on Friday? We would need the full court for 2 hours.", "status": "quoted"},
+    {"received": "2026-11-14 16:33", "customer": "Tomas Aguilar", "message": "We run a small volleyball group and want Sunday nights for 6 weeks. Is that possible?", "status": "quoted"},
+    {"received": "2026-11-16 14:50", "customer": "Nadia Haddad", "message": "Our team needs a practice spot on Tuesdays this month, any time after 5. What would it cost?", "status": "quoted"},
+    {"received": "2026-11-17 17:17", "customer": "Marcus Bell", "message": "What do you charge for the full court on a Thursday night, and do we need insurance?", "status": "quoted"},
+    {"received": "2026-11-18 14:34", "customer": "Hannah Lindqvist", "message": "Hi, can we rent half a court on Saturday evening for a birthday party? About 15 kids.", "status": "quoted"},
+    {"received": "2026-11-20 12:51", "customer": "Sam Whitfield", "message": "Looking for a half court on Monday morning for private training, one hour.", "status": "closed"},
+    {"received": "2026-11-21 09:18", "customer": "Grace Okafor", "message": "Hey, is there anything open on Wednesday around lunch? Half court is fine.", "status": "quoted"},
+    {"received": "2026-11-23 20:35", "customer": "Owen Fitzgerald", "message": "Do you have the full court open on Friday from 7 to 9pm? We have 10 guys for a pickup run.", "status": "quoted"},
+    {"received": "2026-11-24 17:52", "customer": "Elena Petrova", "message": "Can our church group use the gym on Sunday? We would need the full court for 2 hours.", "status": "quoted"},
+    {"received": "2026-11-25 20:19", "customer": "Chris Tanaka", "message": "We run a small volleyball group and want Tuesday nights for 6 weeks. Is that possible?", "status": "quoted"},
+    {"received": "2026-11-27 18:36", "customer": "Priya Nair", "message": "Our team needs a practice spot on Thursdays this month, any time after 5. What would it cost?", "status": "quoted"},
+    {"received": "2026-11-28 15:53", "customer": "Dev Malhotra", "message": "What do you charge for the full court on a Saturday night, and do we need insurance?", "status": "quoted"},
+    {"received": "2026-11-30 13:20", "customer": "Jordan Reyes", "message": "Hi, can we rent half a court on Monday evening for a birthday party? About 15 kids.", "status": "quoted"},
+    {"received": "2026-12-01 16:37", "customer": "Tomas Aguilar", "message": "Looking for a half court on Wednesday morning for private training, one hour.", "status": "quoted"},
+    {"received": "2026-12-02 13:54", "customer": "Nadia Haddad", "message": "Hey, is there anything open on Friday around lunch? Half court is fine.", "status": "quoted"},
+    {"received": "2026-12-04 11:21", "customer": "Marcus Bell", "message": "Do you have the full court open on Sunday from 7 to 9pm? We have 10 guys for a pickup run.", "status": "closed"},
+    {"received": "2026-12-05 08:38", "customer": "Hannah Lindqvist", "message": "Can our church group use the gym on Tuesday? We would need the full court for 2 hours.", "status": "quoted"},
+    {"received": "2026-12-07 19:55", "customer": "Sam Whitfield", "message": "We run a small volleyball group and want Thursday nights for 6 weeks. Is that possible?", "status": "quoted"},
+    {"received": "2026-12-08 09:22", "customer": "Grace Okafor", "message": "Our team needs a practice spot on Saturdays this month, any time after 5. What would it cost?", "status": "quoted"},
+    {"received": "2026-12-10 20:39", "customer": "Owen Fitzgerald", "message": "What do you charge for the full court on a Monday night, and do we need insurance?", "status": "quoted"},
+    {"received": "2026-12-11 17:56", "customer": "Elena Petrova", "message": "Hi, can we rent half a court on Wednesday evening for a birthday party? About 15 kids.", "status": "quoted"},
+    {"received": "2026-12-12 14:23", "customer": "Chris Tanaka", "message": "Looking for a half court on Friday morning for private training, one hour.", "status": "quoted"},
+    {"received": "2026-12-14 12:40", "customer": "Priya Nair", "message": "Hey, is there anything open on Sunday around lunch? Half court is fine.", "status": "quoted"},
+    {"received": "2026-12-15 09:57", "customer": "Dev Malhotra", "message": "Do you have the full court open on Tuesday from 7 to 9pm? We have 10 guys for a pickup run.", "status": "quoted"},
+    {"received": "2026-12-17 13:24", "customer": "Jordan Reyes", "message": "Can our church group use the gym on Thursday? We would need the full court for 2 hours.", "status": "quoted"},
+    {"received": "2026-12-18 10:41", "customer": "Tomas Aguilar", "message": "We run a small volleyball group and want Saturday nights for 6 weeks. Is that possible?", "status": "closed"},
+    {"received": "2026-12-19 20:58", "customer": "Nadia Haddad", "message": "Our team needs a practice spot on Mondays this month, any time after 5. What would it cost?", "status": "needs_owner"},
+    {"received": "2026-12-21 18:25", "customer": "Marcus Bell", "message": "What do you charge for the full court on a Wednesday night, and do we need insurance?", "status": "ready"}
+  ]
+}
