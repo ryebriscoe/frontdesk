@@ -2,18 +2,19 @@
 
 **Updated:** 2026-12-30 PST
 
-**Current task:** Checkpoint C is built on `checkpoint-c-data-and-core-logic` and waits for Ariya's review. It has not been pushed.
+**Current task:** Checkpoint D on `checkpoint-d-ai`, starting with 1.10 (create the quote). Not started. It waits for Ariya's "go".
 
 **Done since last time:**
-- Ariya approved both Draft 2 docs, added "Web checks" to the `main` ruleset, and merged A and B
-- 1.5 tables, access rules, and the sample gym. 1.15 messy imports. 1.6 session list. 1.7 conflicts. 1.8 swaps. 1.9 price.
+- Checkpoints A, B, and C are merged into `main` (pull requests 2 and 3)
+- C: 1.5 tables, access rules, and the sample gym. 1.15 messy imports. 1.6 session list. 1.7 conflicts. 1.8 swaps. 1.9 price.
 - The sample request gives 22 sessions, 3 conflicts, and $2,772, also after the messy bookings file is loaded
+- Neon `dev` has its users, `vector`, the tables, and the sample gym
+- Ariya approved `langgraph`, and `httpx` in the running app, for checkpoint D
 
 **Tests (December 30):**
 - API: 218 passed in Docker. 218 passed on the computer against a brand-new database set up the way GitHub Actions does it. Lint, format, and types are clean.
 - Web: format, lint, types, and build pass. The page opens. Its one console error is a missing `favicon.ico`.
-- GitHub Actions has not run on this branch
-- Migrations have not run on Neon
+- GitHub Actions: both jobs passed on the branch and on `main` after the merge (run 52880915478)
 
 **Choices the docs do not spell out (Ariya to confirm):**
 - Swaps to another day try the closest day first, and the earlier day on a tie. The week is Monday to Sunday.
@@ -27,25 +28,23 @@
 - Still to confirm from checkpoint A: `@tailwindcss/turbopack`, `cn`, `shadcn`. AGENTS lists them; the ROADMAP package table still lists the PostCSS plugin, `clsx`, and `tailwind-merge`.
 
 **Stuck or needs Ariya:**
-- Review checkpoint C, run `/remove-ai-marks`, then approve the push
-- Neon `dev`: create `frontdesk_owner`, `frontdesk_setup`, and the `vector` extension. Not yet proven to work there.
-- `.env`: leave `SETUP_DATABASE_URL` and `MIGRATION_DATABASE_URL` empty for the local database, or set both to Neon `dev`
-- For checkpoint D: approve `langgraph` and `httpx` at run time, and pick the AI provider (1.16)
+- Say "go" for checkpoint D, and confirm the choices above
+- Pick the AI provider when 1.16 starts
 - pgAdmin: add the local and Neon `dev` connections
-- Laptop: clone or pull into `C:\Users\ariya\dev\frontdesk`, set the noreply email, run `scripts/setup.ps1`, make `.env`
-- The Terraform draft of the $1 budget and kill switch is on the local branch `terraform-draft` (PC only, not pushed), for 2.1. 1.3 can reuse its `infra/kill_switch/`.
+- Laptop: clone or pull into `C:\Users\ariya\dev\frontdesk`, set the noreply email, run `scripts/setup.ps1`, make `.env`. Copy the three Neon addresses from the PC with a password manager.
+- The Terraform draft of the $1 budget and kill switch is on the local branch `terraform-draft` (PC only, not pushed), for 2.1
 
-**Neon `dev` check:** done December 22. The app ran against Neon `dev`, `/api/health` answered ok, and Ariya saw the page say everything is connected. Auto-delete on `dev` is off (Ariya).
+**Neon `dev` (December 30):** migration `0001` is applied and the sample gym is loaded, along with both messy sample files. With no gym set, the app sees nothing. The sample request gives the same $2,772 there. `.env` on the PC points at Neon `dev` for all three users. On Neon, `vector` is a trusted extension, so `frontdesk_owner` could create it; locally it cannot. Neon `main` has none of this yet, and needs Ariya's approval first.
 
-**Next step:** After the merge, checkpoint D, starting with 1.10 (create the quote). Before the live demo opens, the import must accept only the bundled sample files.
+**Next step:** Build 1.10 and 1.11, which need no AI, then stop at 1.16 for the provider choice. Before the live demo opens, the import must accept only the bundled sample files.
 
 **AWS (checked December 30):**
-- **The $1 budget alert is on** (`frontdesk-monthly`, created and checked December 30, recorded in `docs/AWS-SETUP.md`). It emails Ariya and stops nothing.
-- **No kill switch yet.** It must exist before the first deploy (1.3). The December 22 Terraform apply did not reach this account.
-- 2.1 must import this budget. The `terraform-draft` branch uses the same name, so applying it without an import would fail.
+- **The $1 budget emails Ariya and sets off the kill switch,** which stops `frontdesk-api` and `frontdesk-worker`. Built December 30 and tested on a stand-in function (`docs/AWS-SETUP.md` section 3).
+- **Left for 1.3:** test that AWS Budgets fires it by itself, with a temporary budget, and test it on the real API
+- 2.1 must import the budget and the kill switch. The `terraform-draft` branch uses the same names, so applying it without an import would fail.
 - The account is AWS's simplified setup (a project). Only `us-east-2` works (`DECISIONS.md`, December 22). Paid plan, $20 AWS spend limit, two-step sign-in on (Ariya). The CLI uses `aws login`.
 - The state bucket is made and private, versioned, and encrypted. Made in the console, recorded in `docs/AWS-SETUP.md`.
-- Lambda account limit is 10 at once. Not yet proven: creating roles and the GitHub sign-in provider.
+- Lambda account limit is 10 at once. Creating roles works. Not yet proven: the GitHub sign-in provider.
 
 **Price check (December 22, check again in 1.3):**
 - Neon free: 100 CU-hours a month per project, no card, never bills (suspends instead), 500 roles per branch. `set_config(..., true)` works through the pooler, and so do users created with SQL.

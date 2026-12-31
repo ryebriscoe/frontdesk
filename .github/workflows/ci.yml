@@ -67,6 +67,9 @@ jobs:
       - name: Tests
         run: uv run pytest
 
+      - name: Kill switch tests
+        run: uv run pytest ../infra/kill_switch
+
   web:
     name: Web checks
     runs-on: ubuntu-latest
