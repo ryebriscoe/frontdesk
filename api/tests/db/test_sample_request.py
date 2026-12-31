@@ -1,0 +1,58 @@
+"""The sample request, from its dates on, against the real tables."""
+
+from datetime import date
+from pathlib import Path
+from uuid import UUID
+
+import psycopg
+import pytest
+
+from app.db import venue_transaction
+from app.imports.load import import_file
+from app.schedule.calendar import Calendar, load_calendar
+from app.schedule.conflicts import find_conflicts
+from app.schedule.sessions import Session, build_sessions
+from app.template import TEMPLATE_ID, fixed_id, load_template
+from tests.schedule.courts import LA, NOW
+from tests.schedule.test_sessions import SAMPLE
+
+FULL_COURT: UUID = fixed_id("space", "Full court")
+
+
+@pytest.fixture(params=["sample gym", "after the messy bookings file"])
+def gym(request: pytest.FixtureRequest, setup_conn: psycopg.Connection) -> None:
+    load_template(setup_conn)
+    if request.param != "sample gym":
+        for kind in ("customers", "bookings"):
+            raw = Path(f"sample_data/messy_{kind}.csv").read_bytes()
+            assert import_file(TEMPLATE_ID, kind, "x.csv", raw).rows_added > 0
+
+
+def sample_calendar(sessions: list[Session]) -> Calendar:
+    with venue_transaction(TEMPLATE_ID) as conn:
+        return load_calendar(conn, sessions)
+
+
+@pytest.mark.usefixtures("gym")
+def test_the_sample_has_exactly_3_conflicts() -> None:
+    sessions = build_sessions(SAMPLE, LA, NOW)
+    found = find_conflicts(sessions, FULL_COURT, sample_calendar(sessions))
+
+    by_day = {
+        session.start.astimezone(LA).date(): reason
+        for session, reason in zip(sessions, found, strict=True)
+        if reason
+    }
+    assert by_day == {
+        date(2027, 1, 28): "Booked: Parent meeting",
+        date(2027, 2, 16): "Booked: School tournament",
+        date(2027, 3, 18): "Booked: Dance rehearsal",
+    }
+
+
+@pytest.mark.usefixtures("gym")
+def test_released_bookings_and_other_gyms_do_not_count(setup_conn: psycopg.Connection) -> None:
+    setup_conn.execute("UPDATE reservation_units SET active = false")
+    sessions = build_sessions(SAMPLE, LA, NOW)
+    found = find_conflicts(sessions, FULL_COURT, sample_calendar(sessions))
+    assert found == [None] * 22
