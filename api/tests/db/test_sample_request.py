@@ -12,8 +12,9 @@ from app.imports.load import import_file
 from app.schedule.calendar import Calendar, load_calendar
 from app.schedule.conflicts import find_conflicts
 from app.schedule.sessions import Session, build_sessions
+from app.schedule.swaps import suggest_swaps
 from app.template import TEMPLATE_ID, fixed_id, load_template
-from tests.schedule.courts import LA, NOW
+from tests.schedule.courts import LA, NOW, at
 from tests.schedule.test_sessions import SAMPLE
 
 FULL_COURT: UUID = fixed_id("space", "Full court")
@@ -56,3 +57,22 @@ def test_released_bookings_and_other_gyms_do_not_count(setup_conn: psycopg.Conne
     sessions = build_sessions(SAMPLE, LA, NOW)
     found = find_conflicts(sessions, FULL_COURT, sample_calendar(sessions))
     assert found == [None] * 22
+
+
+@pytest.mark.usefixtures("gym")
+def test_each_conflict_in_the_sample_has_a_swap() -> None:
+    sessions = build_sessions(SAMPLE, LA, NOW)
+    calendar = sample_calendar(sessions)
+    conflicts = find_conflicts(sessions, FULL_COURT, calendar)
+    offers = suggest_swaps(sessions, FULL_COURT, conflicts, calendar, NOW)
+
+    moved = [
+        offer.session if offer else None
+        for offer, reason in zip(offers, conflicts, strict=True)
+        if reason
+    ]
+    assert moved == [
+        at(date(2027, 1, 28), 19, 21),  # an hour later that day
+        at(date(2027, 2, 19), 18, 20),  # Friday: Monday, Wednesday, and Thursday are taken
+        at(date(2027, 3, 18), 17, 19),  # an hour earlier that day
+    ]
