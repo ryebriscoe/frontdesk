@@ -32,7 +32,9 @@ Each section answers: **how you notice**, **check**, **fix**, **after** (postmor
 
 - **Notice:** budget alert email, and the API answers with throttling errors
 - **Check:** the AWS bill and Cost Explorer. What is charging money?
-- **Fix:** remove the cost first. Turn the API back on only after that. Steps TBD in 1.3.
+- **Fix:** remove the cost first. Turn the API back on only after that: `aws lambda delete-function-concurrency --function-name frontdesk-api` (and `frontdesk-worker`, from step 2).
+- **Then watch the bill.** The budget may not post again in the same month, so the switch may not fire a second time. Not tested.
+- **Stop it by hand, any time:** `aws lambda put-function-concurrency --function-name frontdesk-api --reserved-concurrent-executions 0`
 - **After:** postmortem, and a `DECISIONS.md` entry if a setup choice changes
 
 ## Neon ran out of free hours

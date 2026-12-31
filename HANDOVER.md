@@ -32,19 +32,19 @@
 - Pick the AI provider when 1.16 starts
 - pgAdmin: add the local and Neon `dev` connections
 - Laptop: clone or pull into `C:\Users\ariya\dev\frontdesk`, set the noreply email, run `scripts/setup.ps1`, make `.env`. Copy the three Neon addresses from the PC with a password manager.
-- The Terraform draft of the $1 budget and kill switch is on the local branch `terraform-draft` (PC only, not pushed), for 2.1. 1.3 can reuse its `infra/kill_switch/`.
+- The Terraform draft of the $1 budget and kill switch is on the local branch `terraform-draft` (PC only, not pushed), for 2.1
 
 **Neon `dev` (December 30):** migration `0001` is applied and the sample gym is loaded, along with both messy sample files. With no gym set, the app sees nothing. The sample request gives the same $2,772 there. `.env` on the PC points at Neon `dev` for all three users. On Neon, `vector` is a trusted extension, so `frontdesk_owner` could create it; locally it cannot. Neon `main` has none of this yet, and needs Ariya's approval first.
 
 **Next step:** Build 1.10 and 1.11, which need no AI, then stop at 1.16 for the provider choice. Before the live demo opens, the import must accept only the bundled sample files.
 
 **AWS (checked December 30):**
-- **The $1 budget alert is on** (`frontdesk-monthly`, created and checked December 30, recorded in `docs/AWS-SETUP.md`). It emails Ariya and stops nothing.
-- **No kill switch yet.** It must exist before the first deploy (1.3). The December 22 Terraform apply did not reach this account.
-- 2.1 must import this budget. The `terraform-draft` branch uses the same name, so applying it without an import would fail.
+- **The $1 budget emails Ariya and sets off the kill switch,** which stops `frontdesk-api` and `frontdesk-worker`. Built December 30 and tested on a stand-in function (`docs/AWS-SETUP.md` section 3).
+- **Left for 1.3:** test that AWS Budgets fires it by itself, with a temporary budget, and test it on the real API
+- 2.1 must import the budget and the kill switch. The `terraform-draft` branch uses the same names, so applying it without an import would fail.
 - The account is AWS's simplified setup (a project). Only `us-east-2` works (`DECISIONS.md`, December 22). Paid plan, $20 AWS spend limit, two-step sign-in on (Ariya). The CLI uses `aws login`.
 - The state bucket is made and private, versioned, and encrypted. Made in the console, recorded in `docs/AWS-SETUP.md`.
-- Lambda account limit is 10 at once. Not yet proven: creating roles and the GitHub sign-in provider.
+- Lambda account limit is 10 at once. Creating roles works. Not yet proven: the GitHub sign-in provider.
 
 **Price check (December 22, check again in 1.3):**
 - Neon free: 100 CU-hours a month per project, no card, never bills (suspends instead), 500 roles per branch. `set_config(..., true)` works through the pooler, and so do users created with SQL.
