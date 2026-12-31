@@ -21,6 +21,8 @@ TEST_DATABASE_URL = TEST_DATABASE_URL.replace("@localhost:", "@127.0.0.1:")
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 os.environ["SETUP_DATABASE_URL"] = as_user(TEST_DATABASE_URL, "frontdesk_setup")
 os.environ["MIGRATION_DATABASE_URL"] = as_user(TEST_DATABASE_URL, "frontdesk_owner")
+# Closed, like the live API. Docker Compose turns the demo on, so say it here.
+os.environ["PUBLIC_DEMO"] = "false"
 
 from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
