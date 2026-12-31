@@ -2,35 +2,42 @@
 
 **Updated:** 2026-12-30 PST
 
-**Current task:** Merge checkpoints A and B into `main` (Ariya), then checkpoint C on a new branch, `checkpoint-c-data-and-core-logic`. C waits for Ariya's "go" and for approval of `docs/BACKEND-SCHEMA.md` Draft 2 and `docs/APP-FLOW.md` Draft 2.
+**Current task:** Checkpoint C is built on `checkpoint-c-data-and-core-logic` and waits for Ariya's review. It has not been pushed.
 
 **Done since last time:**
-- The first release grew (`DECISIONS.md`, December 30). The doc changes are applied: 10 docs and `.env.example`. One clash, in `DECISIONS.md`: the Ohio entry and the December 30 entry both went at the top. Both are kept.
-- 1.1, 1.2, and 1.4 are built and on `checkpoint-b-online`. That branch already contains all of `checkpoint-a-setup`. Neither is merged.
-- 1.3 is not done, and moved to checkpoint E. Done early: the price check (below), the AWS account setup, and the state bucket for 2.1.
+- Ariya approved both Draft 2 docs, added "Web checks" to the `main` ruleset, and merged A and B
+- 1.5 tables, access rules, and the sample gym. 1.15 messy imports. 1.6 session list. 1.7 conflicts. 1.8 swaps. 1.9 price.
+- The sample request gives 22 sessions, 3 conflicts, and $2,772, also after the messy bookings file is loaded
 
-**Tests:**
-- GitHub Actions: the last run on `checkpoint-b-online` (51150752758, December 22) passed both jobs. It covers `a09373c`. Later commits change docs only and have not been pushed.
-- Pull request 1, the throwaway test: closed without merging, branch deleted. It showed BLOCKED with a failing API test.
-- Branch protection on `main`: on. It needs a pull request and a passing "API checks". **"Web checks" is not required**, so a failing web check would not block a merge.
-- Draft 2 schema, run in a throwaway Postgres 18 container on December 30: the 23 tables for 1.5 load, and so do all 26 with the policy tables. Deleting a gym leaves no rows in the tables tried. Three problems found and fixed in the doc the same day. Run again after the fix, as a 1.5 part and a 1.17 part: both load, one gym sees only its own rows, and no gym set shows nothing.
-- The API and web tests were not run again on December 30. No code changed.
+**Tests (December 30):**
+- API: 218 passed in Docker. 218 passed on the computer against a brand-new database set up the way GitHub Actions does it. Lint, format, and types are clean.
+- Web: format, lint, types, and build pass. The page opens. Its one console error is a missing `favicon.ico`.
+- GitHub Actions has not run on this branch
+- Migrations have not run on Neon
+
+**Choices the docs do not spell out (Ariya to confirm):**
+- Swaps to another day try the closest day first, and the earlier day on a tie. The week is Monday to Sunday.
+- Import row numbers match the spreadsheet, so the header is row 1
+- Dates load as `2027-01-12` or `1/12/2027` (month first). Two-digit years, and times such as `7:00` with no AM or PM, are set aside.
+- The migration also takes Alembic's own version table away from `frontdesk_setup`
+- The sample's past requests have no quotes yet. They need 1.10.
 
 **Changed from the docs:**
 - ROADMAP 1.4 lists Playwright in `ci.yml`. The package arrives in 1.12, so that step is added then.
 - Still to confirm from checkpoint A: `@tailwindcss/turbopack`, `cn`, `shadcn`. AGENTS lists them; the ROADMAP package table still lists the PostCSS plugin, `clsx`, and `tailwind-merge`.
 
 **Stuck or needs Ariya:**
-- Approve the two Draft 2 docs, and `langgraph` and `httpx` at run time for checkpoint D
-- Add "Web checks" to the `protect main` ruleset, then push and merge A and B
-- Neon `dev`: only `frontdesk_app` has been created there. Migrations and the seed also need `frontdesk_owner`, `frontdesk_setup`, and the `vector` extension. SQL comes in 1.5.
+- Review checkpoint C, run `/remove-ai-marks`, then approve the push
+- Neon `dev`: create `frontdesk_owner`, `frontdesk_setup`, and the `vector` extension. Not yet proven to work there.
+- `.env`: leave `SETUP_DATABASE_URL` and `MIGRATION_DATABASE_URL` empty for the local database, or set both to Neon `dev`
+- For checkpoint D: approve `langgraph` and `httpx` at run time, and pick the AI provider (1.16)
 - pgAdmin: add the local and Neon `dev` connections
 - Laptop: clone or pull into `C:\Users\ariya\dev\frontdesk`, set the noreply email, run `scripts/setup.ps1`, make `.env`
 - The Terraform draft of the $1 budget and kill switch is on the local branch `terraform-draft` (PC only, not pushed), for 2.1. 1.3 can reuse its `infra/kill_switch/`.
 
 **Neon `dev` check:** done December 22. The app ran against Neon `dev`, `/api/health` answered ok, and Ariya saw the page say everything is connected. Auto-delete on `dev` is off (Ariya).
 
-**Next step:** Ariya merges A and B. For 1.5: `db/init/` and `ci.yml` must create `vector`. For 1.6: pass "today" in, because the sample starts January 12, 2027.
+**Next step:** After the merge, checkpoint D, starting with 1.10 (create the quote). Before the live demo opens, the import must accept only the bundled sample files.
 
 **AWS (checked December 30):**
 - **The $1 budget alert is on** (`frontdesk-monthly`, created and checked December 30, recorded in `docs/AWS-SETUP.md`). It emails Ariya and stops nothing.

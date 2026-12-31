@@ -203,7 +203,7 @@ if (-not $dockerReady) { $todo += "Open Docker Desktop: accept the terms, skip s
 if (Get-Command claude -ErrorAction SilentlyContinue) {
     $todo += "Sign in to Claude Code the first time you run 'claude' (skip if already signed in)"
 }
-$todo += "Neon (once, any computer): project 'frontdesk' in AWS US West 2 (Oregon), plus a 'dev' branch"
+$todo += "Neon (once, any computer): project 'frontdesk' in AWS US East 2 (Ohio), plus a 'dev' branch"
 $todo += "pgAdmin: open it once and set a master password. Add database connections in task 1.2."
 if ($Cloud) {
     $todo += "AWS: sign in with 'aws configure sso' when checkpoint B asks. Never paste keys into chat."
