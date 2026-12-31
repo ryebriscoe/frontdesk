@@ -9,6 +9,8 @@ import pytest
 
 from app.db import venue_transaction
 from app.imports.load import import_file
+from app.pricing.price import MissingRate, Price, price_offers
+from app.pricing.rules import load_price_rules
 from app.schedule.calendar import Calendar, load_calendar
 from app.schedule.conflicts import find_conflicts
 from app.schedule.sessions import Session, build_sessions
@@ -76,3 +78,46 @@ def test_each_conflict_in_the_sample_has_a_swap() -> None:
         at(date(2027, 2, 19), 18, 20),  # Friday: Monday, Wednesday, and Thursday are taken
         at(date(2027, 3, 18), 17, 19),  # an hour earlier that day
     ]
+
+
+def price_the_sample() -> Price:
+    """The whole path: dates, conflicts, swaps, price."""
+    sessions = build_sessions(SAMPLE, LA, NOW)
+    with venue_transaction(TEMPLATE_ID) as conn:
+        calendar = load_calendar(conn, sessions)
+        rules = load_price_rules(conn)
+    conflicts = find_conflicts(sessions, FULL_COURT, calendar)
+    offers = suggest_swaps(sessions, FULL_COURT, conflicts, calendar, NOW)
+    return price_offers(offers, rules, calendar.zone)
+
+
+@pytest.mark.usefixtures("gym")
+def test_the_sample_costs_2772_dollars() -> None:
+    price = price_the_sample()
+    assert (price.subtotal_cents, price.discount_cents, price.total_cents) == (
+        308_000,
+        30_800,
+        277_200,
+    )
+
+
+@pytest.mark.usefixtures("gym")
+def test_changing_the_rate_in_the_database_changes_the_price(
+    setup_conn: psycopg.Connection,
+) -> None:
+    setup_conn.execute("UPDATE rates SET cents_per_hour = 8000 WHERE space_id = %s", (FULL_COURT,))
+    price = price_the_sample()
+    assert (price.subtotal_cents, price.total_cents) == (352_000, 316_800)
+
+
+@pytest.mark.usefixtures("gym")
+def test_discounts_that_are_off_do_not_count(setup_conn: psycopg.Connection) -> None:
+    setup_conn.execute("UPDATE discounts SET is_active = false")
+    assert price_the_sample().total_cents == 308_000
+
+
+@pytest.mark.usefixtures("gym")
+def test_a_missing_rate_in_the_database_goes_to_the_owner(setup_conn: psycopg.Connection) -> None:
+    setup_conn.execute("DELETE FROM rates WHERE weekday = 3")
+    with pytest.raises(MissingRate, match="Thursday"):
+        price_the_sample()
